@@ -30,6 +30,17 @@ archive is unsigned and the App Store export signs it (cloud-managed Apple Distr
 "iOS Team Store" profile). The API cannot create an app record: that one is made in App Store Connect (Apps ›
 + › New App: iOS, bundle id `info.meridi.app` once registered, SKU `meridian-ios`).
 
+## Version 1.0 in App Store Connect (prepared 2026-09-27 through the API)
+
+Done: description, keywords, promotional text, support and marketing URLs; subtitle and privacy
+policy URL; primary category News; copyright "2026 Dmytro Bahrov"; release **manual** (nothing goes
+live until someone presses Release); build 112; 7 iPhone 6.9" (`APP_IPHONE_67`) and 7 iPad 13"
+(`APP_IPAD_PRO_3GEN_129`) screenshots — opaque PNGs, uploaded with `scripts/asc-screenshots.mjs`;
+free; available in 174 territories and new ones, **not mainland China** (news apps need a licence
+there). Still open: the review contact's phone (App Store Connect requires one), the age rating
+questionnaire, the content rights declaration (tied to the full-text decision below), the App
+Privacy answers and the EU trader status (both only in the web UI), then the submission.
+
 ## Decisions to take before review
 
 - **Full article text (Guideline 5.2).** The story view extracts and shows the publisher's full

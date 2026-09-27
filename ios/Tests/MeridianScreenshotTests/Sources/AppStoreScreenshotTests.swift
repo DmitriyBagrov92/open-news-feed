@@ -115,6 +115,7 @@ final class AppStoreScreenshotTests: XCTestCase {
         let raw = XCUIScreen.main.screenshot().image
         let format = UIGraphicsImageRendererFormat()
         format.scale = raw.scale
+        format.opaque = true // App Store Connect refuses screenshots with an alpha channel
         let upright = UIGraphicsImageRenderer(size: raw.size, format: format).image { _ in
             raw.draw(in: CGRect(origin: .zero, size: raw.size))
         }
