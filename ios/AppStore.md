@@ -41,7 +41,9 @@ accent); 7 iPhone 6.9" (`APP_IPHONE_67`) and 7 iPad 13" (`APP_IPAD_PRO_3GEN_129`
 mainland China** (news apps need a licence there); review contact and notes; age rating answers
 (App Store Connect computes **12+**); content rights: uses third-party content (feed headlines,
 descriptions and images, credited and linked). The owner filled App Privacy and the EU trader
-status in the web UI.
+status in the web UI. **Submitted for review 2026-09-27 13:39 UTC** (review submission through the
+API: `POST /v1/reviewSubmissions`, an item with the version, `submitted: true`) — Waiting for Review.
+Release is manual: once approved, someone presses Release.
 
 ## Decisions to take before review
 
