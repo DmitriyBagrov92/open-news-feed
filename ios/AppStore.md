@@ -32,14 +32,16 @@ archive is unsigned and the App Store export signs it (cloud-managed Apple Distr
 
 ## Version 1.0 in App Store Connect (prepared 2026-09-27 through the API)
 
-Done: description, keywords, promotional text, support and marketing URLs; subtitle and privacy
-policy URL; primary category News; copyright "2026 Dmytro Bahrov"; release **manual** (nothing goes
-live until someone presses Release); build 112; 7 iPhone 6.9" (`APP_IPHONE_67`) and 7 iPad 13"
-(`APP_IPAD_PRO_3GEN_129`) screenshots — opaque PNGs, uploaded with `scripts/asc-screenshots.mjs`;
-free; available in 174 territories and new ones, **not mainland China** (news apps need a licence
-there). Still open: the review contact's phone (App Store Connect requires one), the age rating
-questionnaire, the content rights declaration (tied to the full-text decision below), the App
-Privacy answers and the EU trader status (both only in the web UI), then the submission.
+Description, keywords, promotional text, support and marketing URLs; subtitle and privacy policy
+URL; primary category News; copyright "2026 Dmytro Bahrov"; release **manual** (nothing goes live
+until someone presses Release); build **115** (the excerpt reader, the TestFlight fixes, the indigo
+accent); 7 iPhone 6.9" (`APP_IPHONE_67`) and 7 iPad 13" (`APP_IPAD_PRO_3GEN_129`) screenshots —
+`scripts/appstore-screenshots.sh` makes opaque JPEG copies in `screenshots/appstore-upload/`,
+`scripts/asc-screenshots.mjs` replaces a set with them; free; 174 territories and new ones, **not
+mainland China** (news apps need a licence there); review contact and notes; age rating answers
+(App Store Connect computes **12+**); content rights: uses third-party content (feed headlines,
+descriptions and images, credited and linked). The owner filled App Privacy and the EU trader
+status in the web UI.
 
 ## Decisions to take before review
 

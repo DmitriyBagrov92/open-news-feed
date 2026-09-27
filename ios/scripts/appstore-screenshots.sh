@@ -82,3 +82,13 @@ for shot in sorted(shots):
     print(f"{shot.relative_to(out)}  {size[-3]}×{size[-1]}")
 print(f"{len(shots)} screenshots in {out}")
 PY
+# App Store Connect refuses an alpha channel, and XCTest's PNGs carry one: opaque JPEGs to upload
+# (scripts/asc-screenshots.mjs <localization> <display type> ios/screenshots/appstore-upload/<device>)
+for device in iphone ipad; do
+  [ -d "$OUT/$device" ] || continue
+  mkdir -p "$IOS/screenshots/appstore-upload/$device"
+  for shot in "$OUT/$device"/*.png; do
+    sips -s format jpeg -s formatOptions 95 "$shot" --out "$IOS/screenshots/appstore-upload/$device/$(basename "${shot%.png}").jpg" >/dev/null
+  done
+done
+echo "upload copies (JPEG, no alpha) in $IOS/screenshots/appstore-upload"
