@@ -141,6 +141,13 @@ public final class FeedStore {
         Task { await reload() }
     }
 
+    /// Pull to refresh: the reload runs in a task of its own. SwiftUI cancels a `.refreshable`
+    /// action now and then; the request died with it, the reload returned early and the brief sat
+    /// thinking for good (TestFlight: the second brief never came).
+    public func refresh() async {
+        await Task { await self.reload() }.value
+    }
+
     public func reload() async {
         generation += 1
         let current = generation
@@ -171,6 +178,10 @@ public final class FeedStore {
             phase = items.isEmpty ? .empty : .loaded
             scheduleBrief(after: .milliseconds(300))
         } catch is CancellationError {
+            // the stories on screen stay, and so does their brief: nothing is left thinking
+            if current == generation, !isSearch {
+                isBriefThinking = false
+            }
             return
         } catch {
             guard current == generation else { return }
@@ -186,20 +197,34 @@ public final class FeedStore {
 
     /// The next page, when the reader nears the end. Failures back off exponentially (2 s … 60 s)
     /// with one toast — the web retried in a tight loop.
+    ///
+    /// Pages are offsets into a feed that grows at the top: every story published since the first
+    /// page pushes the older ones down, and after a quarter of an hour a page could hold nothing
+    /// but stories already shown. Nothing changed on screen, the end of the feed never asked again
+    /// and the feed stopped (TestFlight, ~18 min). So a page counts only for stories older than the
+    /// last one shown (newer ones belong to the pill at the top), and one that brings none is
+    /// walked past at once.
     public func loadMore() async {
         guard hasMore, !isLoadingMore, phase == .loaded else { return }
         if let retryAfter, date.now < retryAfter { return }
         isLoadingMore = true
         defer { isLoadingMore = false }
         let current = generation
+        let oldest = items.last?.article.publishedAt
         do {
-            let result = try await api.news(query(page: page))
-            guard current == generation else { return }
-            let added = FeedLayout.items(for: visibleArticles(result.articles), withHero: false, excluding: shown)
+            var added: [FeedItem] = []
+            var walked = 0
+            repeat {
+                let result = try await api.news(query(page: page))
+                guard current == generation else { return }
+                let older = visibleArticles(result.articles).filter { article in oldest.map { article.publishedAt <= $0 } ?? true }
+                added = FeedLayout.items(for: older, withHero: false, excluding: shown)
+                hasMore = result.page * result.pageSize < result.total
+                page += 1
+                walked += 1
+            } while added.isEmpty && hasMore && walked < Self.pagesWalkedPerLoad
             items += added
             shown.formUnion(added.map(\.id))
-            hasMore = result.page * result.pageSize < result.total
-            page += 1
             loadMoreFailures = 0
             retryAfter = nil
             feedCounters(added.map(\.article))
@@ -211,6 +236,10 @@ public final class FeedStore {
             if loadMoreFailures == 1 { toasts.show(L10n.t("feed.loadMoreError")) }
         }
     }
+
+    /// How many pages one load may walk past when they bring nothing older (30 × 30 stories — more
+    /// news than a day publishes above an open feed).
+    static let pagesWalkedPerLoad = 30
 
     // MARK: Polling
 

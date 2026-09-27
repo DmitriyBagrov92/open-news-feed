@@ -43,13 +43,12 @@ Privacy answers and the EU trader status (both only in the web UI), then the sub
 
 ## Decisions to take before review
 
-- **Full article text (Guideline 5.2).** The story view extracts and shows the publisher's full
-  text (reader view), as the web does. App Review may treat reproducing third-party articles
-  without permission as an intellectual-property problem. Options: (a) keep it and be ready to
-  explain (links back to the source on every story, no ads, no paywall bypass — paywalled stories
-  show the description only); (b) ship the app with the description, the key points and "Read at
-  source" only (a small switch in the story view); (c) keep it for publishers that allow it. (b) is
-  the safest first submission.
+- **Full article text (Guideline 5.2) — decided (b), 2026-09-27:** the App Store build shows the
+  headline, the feed's description and "Read the full story at …" (the publisher's page in the
+  in-app browser); it never fetches, shows, summarizes or keeps the publisher's text
+  (`ReaderPolicy.excerpt`). The reader stays in the code for publishers that allow it. Content
+  rights: the app shows third-party content (feed headlines, descriptions and images, credited and
+  linked).
 - **Age rating.** User-generated comments (moderated) and news that reports violence: expect 13+ or
   16+ in Apple's current scale; answer "User-generated content: yes" and "Infrequent/mild violence
   (news)".
@@ -98,8 +97,9 @@ Privacy answers and the EU trader status (both only in the web UI), then the sub
 ## App Review notes (draft)
 
 ```
-No account is needed. The app shows news from public RSS feeds and news APIs, newest first; every
-story links to its source ("Read at source").
+No account is needed. The app shows news from public RSS feeds and news APIs, newest first: each
+story shows the headline and the publisher's own summary from its feed, and "Read the full story
+at …" opens the article on the publisher's site. The app does not reproduce articles.
 
 User-generated content (Guideline 1.2): readers comment anonymously under a random ID. Before the
 first comment they must accept the community rules (https://meridi.info/terms). A server-side
@@ -109,9 +109,9 @@ block its author (their comments disappear; unblock in Settings › Blocked comm
 delete their own comments. Reports are reviewed within 24 hours; operators can hide, remove and ban.
 To try it: open any story, scroll to Comments (or tap the comment button in the dock).
 
-AI features run on the device with Apple Intelligence where available (the brief, key points, the
-"Ahead" forecast — labelled SPECULATIVE / AI-GENERATED · NOT NEWS). Without Apple Intelligence the
-app falls back to extractive summaries and the forecast button does not appear.
+AI features run on the device with Apple Intelligence where available (the brief of the headlines in
+view and the "Ahead" forecast — labelled SPECULATIVE / AI-GENERATED · NOT NEWS). Without Apple
+Intelligence the brief is an extractive digest and the forecast button does not appear.
 
 Translation uses Apple's Translation framework; language packs download only when the reader asks.
 ```

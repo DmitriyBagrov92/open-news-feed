@@ -61,6 +61,7 @@ public final class ArticleStateStore {
     @ObservationIgnored @Dependency(\.translator) private var translator
     @ObservationIgnored @Dependency(\.onDeviceTranslation) private var onDevice
     @ObservationIgnored @Dependency(\.continuousClock) private var clock
+    @ObservationIgnored @Dependency(\.readerPolicy) private var readerPolicy
 
     public init(library: LibraryModel, preferences: PreferencesStore, toasts: ToastCenter,
                 translationBackoff: Duration = .seconds(75), extractions: ExtractionCache = .shared) {
@@ -159,8 +160,10 @@ public final class ArticleStateStore {
     }
 
     /// A saved story keeps its text so it reads offline (an iOS addition: the web's Saved holds
-    /// the card only): the extraction this session already made, or one made now.
+    /// the card only): the extraction this session already made, or one made now. Not with the
+    /// excerpt reader (the App Store build): no publisher text is fetched or kept.
     func keepBody(of article: Article) async {
+        guard readerPolicy.showsPublisherText else { return }
         if let cached = extractions.body(for: article.id) {
             await library.storeBody(cached, for: article.id)
             return
@@ -173,12 +176,13 @@ public final class ArticleStateStore {
 
     /// The text kept with a saved story (the story view reads it before asking the network).
     public func keptBody(of article: Article) async -> ArticleBody? {
-        await library.body(for: article.id)
+        guard readerPolicy.showsPublisherText else { return nil }
+        return await library.body(for: article.id)
     }
 
     /// A story extracted while it is saved keeps the fresh text.
     public func keep(_ body: ArticleBody, of article: Article) async {
-        guard library.contains(article.id) else { return }
+        guard readerPolicy.showsPublisherText, library.contains(article.id) else { return }
         await library.storeBody(body, for: article.id)
     }
 
@@ -199,7 +203,7 @@ public final class ArticleStateStore {
         defer { state.isTranslating = false }
         guard let result = await translator.translate([article.title, article.description], target, article.language, true),
               result.texts.count == 2 else {
-            toasts.show(L10n.t("ios.lang.unavailable"))
+            if !Task.isCancelled { toasts.show(L10n.t("ios.lang.unavailable")) }
             return
         }
         state.translation = .init(language: target, title: result.texts[0], description: result.texts[1])

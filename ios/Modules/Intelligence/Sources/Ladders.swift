@@ -70,10 +70,13 @@ extension OnDeviceTranslation: DependencyKey {
     public static var testValue: OnDeviceTranslation { .unavailable }
 }
 
-/// The translate ladder (web ai.js:264-297): the on-device translator when the pair is installed —
-/// or, for something the reader asked for (`interactive`), once they let the system download it —
-/// then `POST /api/translate` in batches of 20 texts, each cut to 1000 UTF-16 units. `nil` when no
-/// rung could translate: the caller keeps the original and says so (`ios.lang.unavailable`).
+/// The translate ladder (web ai.js:264-297): the on-device translator when the pair is installed,
+/// then `POST /api/translate` in batches of 20 texts, each cut to 1000 UTF-16 units. For something
+/// the reader asked for (`interactive`) a pair that can be downloaded is offered to the system at
+/// the same time — never waited for: its sheet and download took minutes in TestFlight, the story
+/// sat translating and, closed meanwhile, said "unavailable". The server answers now, the device
+/// from the next time on. `nil` when no rung could translate: the caller keeps the original and
+/// says so (`ios.lang.unavailable`).
 public struct Translator: Sendable {
     public var translate: @Sendable (_ texts: [String], _ target: String, _ source: String, _ interactive: Bool) async -> TranslationResult?
 
@@ -89,9 +92,10 @@ public extension Translator {
             if texts.isEmpty { return TranslationResult(texts: [], provider: "none") }
             if target == source { return TranslationResult(texts: texts, provider: "none") }
             @Dependency(\.onDeviceTranslation) var onDevice
-            var availability = await onDevice.availability(source, target)
-            if availability == .downloadable, interactive, await onDevice.prepare(source, target) {
-                availability = .installed
+            let availability = await onDevice.availability(source, target)
+            if availability == .downloadable, interactive {
+                let device = onDevice
+                Task { _ = await device.prepare(source, target) } // the system's sheet, then the download
             }
             if availability == .installed,
                let out = try? await onDevice.translate(texts, source, target), out.count == texts.count {

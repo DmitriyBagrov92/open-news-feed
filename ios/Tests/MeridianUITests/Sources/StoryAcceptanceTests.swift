@@ -66,6 +66,18 @@ final class StoryAcceptanceTests: AcceptanceTestCase {
         }
     }
 
+    /// The App Store build (FULL_TEXT=0, Guideline 5.2): the headline, the feed's description and
+    /// the way to the publisher's page — no extracted text, no key points of it.
+    func testTheShippedStoryShowsTheDescriptionAndTheWayToTheSource() {
+        let app = openStory(hero, [LaunchContract.Env.fullText: "0"])
+        XCTAssertTrue(app.buttons["story-read-source"].waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, "Forecasters expect landfall on Thursday night; ferries and schools are already closed along the coast.").exists,
+                      "the feed's description")
+        XCTAssertFalse(text(app, "What to expect overnight").exists, "no publisher text")
+        XCTAssertFalse(app.buttons["story-summarize"].exists, "no key points of a two-line description")
+        XCTAssertFalse(app.descendants(matching: .any)["story-note"].exists, "nothing is unavailable")
+    }
+
     func testSwipingWalksTheFeed() throws {
         try XCTSkipIf(isPad, "the pane walks with its arrows")
         let app = openStory(hero)

@@ -36,6 +36,9 @@ public enum LaunchContract {
         public static let offline = "OFFLINE"
         /// `1` — keep preferences from the previous UI-test launch (tests of persistence).
         public static let keepState = "KEEP_STATE"
+        /// `0` — the App Store build's excerpt reader (headline, description, "Read the full story
+        /// at …"); anything else — the full-text reader the fixtures were captured for.
+        public static let fullText = "FULL_TEXT"
     }
 
     /// ios/Tests/Fixtures on the host, located from THIS file (Tests/Shared/LaunchContract.swift).

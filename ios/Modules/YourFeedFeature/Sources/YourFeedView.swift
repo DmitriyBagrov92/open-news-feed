@@ -64,7 +64,7 @@ public struct YourFeedView: View {
                 }
                 .padding(.bottom, 24)
             }
-            .refreshable { await store.loadRecommended() }
+            .refreshable { await Task { await store.loadRecommended() }.value } // SwiftUI may cancel the action; the load finishes
             .environment(\.storyList, StoryListRef(store))
         }
     }

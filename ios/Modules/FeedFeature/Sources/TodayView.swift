@@ -160,7 +160,7 @@ struct FeedList<Header: View>: View {
                     withTransaction(transaction) { position.scrollTo(id: anchor, anchor: .top) }
                 }
             }
-            .refreshable { await store.reload() }
+            .refreshable { await store.refresh() }
         }
         .environment(\.freshStoryIDs, store.fresh)
         .background { AmbientBackground(hues: store.hues) }

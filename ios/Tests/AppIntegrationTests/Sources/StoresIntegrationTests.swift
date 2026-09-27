@@ -67,6 +67,47 @@ struct StoresIntegrationTests {
         }
     }
 
+    @Test("a feed that grew at the top meanwhile: pages of stories already shown are walked past, newer ones are left to the pill")
+    func pagingAfterTheFeedGrew() async throws {
+        // 45 stories were published above the feed since its first page: page 2 now holds 30
+        // stories already on screen, page 3 the last 15 of them and 15 older ones
+        let shifted = LockedValue(false)
+        let requested = LockedValue([Int]())
+        try await world(api: { real in
+            var client = real
+            client.news = { query in
+                guard shifted.value, query.page > 1 else { return try await real.news(query) }
+                requested.update { $0.append(query.page) }
+                var early = query
+                early.page = 1
+                early.pageSize = 100
+                let all = try await real.news(early).articles
+                let newest = all[0]
+                let fresh = (0..<45).map { index in
+                    Article(id: String(format: "fresh%07d", index), title: "Fresh \(index)", url: newest.url, source: newest.source,
+                            category: newest.category,
+                            publishedAt: Timestamp(milliseconds: newest.publishedAt.milliseconds + Int64(45 - index) * 60_000))
+                }
+                let grown = fresh + all
+                let start = (query.page - 1) * query.pageSize
+                let slice = start < grown.count ? Array(grown[start..<min(grown.count, start + query.pageSize)]) : []
+                return FeedPage(articles: slice, total: grown.count, page: query.page, pageSize: query.pageSize,
+                                updatedAt: all[0].publishedAt, latestId: grown.first?.id)
+            }
+            return client
+        }) { world in
+            let feed = world.feed()
+            await feed.reload()
+            #expect(feed.items.count == 30)
+            shifted.update { $0 = true }
+            await feed.loadMore()
+            #expect(requested.value == [2, 3], "page 2 brought nothing older: page 3 followed at once")
+            #expect(feed.items.count == 45, "the 15 older stories of page 3")
+            #expect(!feed.items.contains { $0.id.hasPrefix("fresh") }, "stories newer than the last shown are the pill's")
+            #expect(Set(feed.items.map(\.id)).count == feed.items.count)
+        }
+    }
+
     @Test("a failing page backs off with one toast instead of retrying in a loop")
     func backoff() async throws {
         let failures = LockedValue(0)

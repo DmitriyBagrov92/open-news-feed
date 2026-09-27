@@ -29,8 +29,9 @@ public enum BlockText {
 }
 
 /// One story page (web modal.js `buildArticleView`): the extracted body — or the description with
-/// "Full text unavailable" when extraction fails — the key points and the translation. Every page
-/// starts fresh except for the extraction cache.
+/// "Full text unavailable" when extraction fails — the key points and the translation; with the
+/// excerpt reader (the App Store build) the description and the way to the publisher's page.
+/// Every page starts fresh except for the extraction cache.
 @MainActor
 @Observable
 public final class StoryStore {
@@ -42,6 +43,9 @@ public final class StoryStore {
         case plain([String])
         /// Extraction failed (422, 403, offline…): the RSS description and the note.
         case fallback(String)
+        /// The excerpt reader (`ReaderPolicy.excerpt`, the App Store build): the RSS description
+        /// and "Read the full story at …" — no publisher text is fetched.
+        case excerpt(String)
     }
 
     public struct Summary: Equatable {
@@ -77,6 +81,7 @@ public final class StoryStore {
     @ObservationIgnored @Dependency(\.meridianAPI) private var api
     @ObservationIgnored @Dependency(\.translator) private var translator
     @ObservationIgnored @Dependency(\.summarizer) private var summarizer
+    @ObservationIgnored @Dependency(\.readerPolicy) private var readerPolicy
 
     public init(article: Article, preferences: PreferencesStore?, toasts: ToastCenter?, states: ArticleStateStore?,
                 cache: ExtractionCache = .shared) {
@@ -92,6 +97,10 @@ public final class StoryStore {
         commentsScrollRequest += 1
     }
 
+    /// Key points of the story's text — only where the reader shows that text (the excerpt reader
+    /// would summarize a two-line description).
+    public var offersKeyPoints: Bool { readerPolicy.showsPublisherText }
+
     private var target: String { preferences?.value.targetLang ?? "en" }
 
     // MARK: Loading
@@ -102,7 +111,9 @@ public final class StoryStore {
         guard !loaded else { return }
         loaded = true
         async let counters: Void = fetchCountersIfMissing()
-        if let cached = cache.body(for: article.id) {
+        if !readerPolicy.showsPublisherText {
+            body = .excerpt(article.description)
+        } else if let cached = cache.body(for: article.id) {
             apply(cached)
         } else if let kept = await states?.keptBody(of: article) {
             // a saved story reads from its kept text: offline too, and without a request
@@ -204,7 +215,8 @@ public final class StoryStore {
         let result = await translator.translate(units.flatMap { $0 }, target, article.language, manual)
         guard generation == bodyGeneration else { return } // the extraction replaced the description meanwhile
         guard let result, result.texts.count == units.reduce(0, { $0 + $1.count }) else {
-            if manual { toasts?.show(L10n.t("ios.lang.unavailable")) }
+            // a story closed meanwhile cancelled it: nothing to tell
+            if manual, !Task.isCancelled { toasts?.show(L10n.t("ios.lang.unavailable")) }
             return
         }
         var cursor = result.texts.startIndex
@@ -238,7 +250,7 @@ public final class StoryStore {
         switch body {
         case .rich(let blocks): return blocks
         case .plain(let paragraphs): return paragraphs.map { .paragraph([TextRun(text: $0)]) }
-        case .fallback(let text): return Self.blocks(text)
+        case .fallback(let text), .excerpt(let text): return Self.blocks(text)
         case .loading: return Self.blocks(article.description)
         }
     }

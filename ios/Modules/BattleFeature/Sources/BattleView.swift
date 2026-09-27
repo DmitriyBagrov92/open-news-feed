@@ -243,7 +243,7 @@ struct BattleLanes: View {
             .padding(.top, 6)
             .padding(.bottom, 28)
         }
-        .refreshable { await store.load() }
+        .refreshable { await Task { await store.load() }.value } // SwiftUI may cancel the action; the load finishes
         .accessibilityIdentifier("battle-lanes")
     }
 }

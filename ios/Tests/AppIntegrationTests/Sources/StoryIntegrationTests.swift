@@ -40,7 +40,7 @@ struct StoryIntegrationTests {
         }
     }
 
-    private func world(api: ((MeridianAPIClient) -> MeridianAPIClient)? = nil,
+    private func world(api: ((MeridianAPIClient) -> MeridianAPIClient)? = nil, reader: ReaderPolicy = .fullText,
                        _ body: (World) async throws -> Void) async throws {
         let server = try FixtureServer(directory: Fixtures.root)
         try await withDependencies {
@@ -50,6 +50,7 @@ struct StoryIntegrationTests {
             $0.preferences = .inMemory()
             $0.translator = .ladder()
             $0.summarizer = .ladder()
+            $0.readerPolicy = reader
         } operation: {
             let preferences = PreferencesStore()
             let library = LibraryModel()
@@ -67,6 +68,29 @@ struct StoryIntegrationTests {
         case .heading(let level, _): "h\(level)"
         case .quote: "quote"
         case .list(let ordered, let items): "\(ordered ? "ol" : "ul")\(items.count)"
+        }
+    }
+
+    @Test("the App Store build (excerpt reader): the feed's description, no publisher text fetched, kept or summarized")
+    func excerpt() async throws {
+        let fetched = LockedValue(0)
+        try await world(api: { real in
+            var client = real
+            client.article = { url in
+                fetched.update { $0 += 1 }
+                return try await real.article(url)
+            }
+            return client
+        }, reader: .excerpt) { world in
+            let article = world.article(storyA)
+            await world.states.toggleSave(article) // saving would keep the text with the full reader
+            let story = world.story(article)
+            await story.load()
+            #expect(story.body == .excerpt(article.description))
+            #expect(story.currentBlocks.count == 1)
+            #expect(!story.offersKeyPoints)
+            #expect(await world.states.keptBody(of: article) == nil)
+            #expect(fetched.value == 0, "the publisher's page is never asked for")
         }
     }
 

@@ -17,13 +17,20 @@ final class TranslationAcceptanceTests: AcceptanceTestCase {
         XCTAssertTrue(eventually("label CONTAINS '[on-device de] '", card(app, hero), timeout: 15))
     }
 
-    func testAskingForATranslationOffersTheDownloadFirst() {
+    func testAskingForATranslationTranslatesAtOnceAndDownloadsTheLanguageForNextTime() {
         // auto-translate off: nothing happens until the reader asks
         let app = launch([LaunchContract.Env.seedPrefs: #"{"targetLang":"de"}"#, LaunchContract.Env.fakeTranslation: "downloadable"])
         let translate = app.buttons["card-\(row)-translate"]
         XCTAssertTrue(scroll(app, until: translate, maxSwipes: 3))
         XCTAssertFalse(card(app, row).label.contains("[de]"))
         translate.tap()
-        XCTAssertTrue(eventually("label CONTAINS '[on-device de] '", card(app, row), timeout: 10), "downloaded, then on the device")
+        // the download is not waited for (minutes on a device): the server's translation at once…
+        XCTAssertTrue(eventually("label CONTAINS '[de] '", card(app, row), timeout: 10), "the server translates meanwhile")
+        // …and the language is on the device for the next story
+        let next = "1aea45772776"
+        let nextTranslate = app.buttons["card-\(next)-translate"]
+        XCTAssertTrue(scroll(app, until: nextTranslate, maxSwipes: 4))
+        nextTranslate.tap()
+        XCTAssertTrue(eventually("label CONTAINS '[on-device de] '", card(app, next), timeout: 10), "downloaded meanwhile: on the device")
     }
 }

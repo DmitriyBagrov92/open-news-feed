@@ -154,8 +154,10 @@ public struct StoryPager: View {
 
         if !presentation.isPane {
             // phones: the dock is the system bottom bar (labels collapse to icons, like the web's)
-            ToolbarItem(placement: .bottomBar) {
-                SummarizeButton(store: store, showsTitle: false)
+            if store.offersKeyPoints {
+                ToolbarItem(placement: .bottomBar) {
+                    SummarizeButton(store: store, showsTitle: false)
+                }
             }
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItemGroup(placement: .bottomBar) {
@@ -210,7 +212,9 @@ struct StoryDock: View {
 
     private func row(showsTitle: Bool) -> some View {
         HStack(spacing: 10) {
-            SummarizeButton(store: store, showsTitle: showsTitle)
+            if store.offersKeyPoints {
+                SummarizeButton(store: store, showsTitle: showsTitle)
+            }
             Spacer(minLength: 0)
             HStack(spacing: 2) {
                 TranslateButton(store: store)
@@ -276,6 +280,25 @@ struct TranslateButton: View {
         }
         .accessibilityLabel(L10n.t(store.isTranslating ? "modal.translating" : showing ? "card.showOriginal" : "modal.translate"))
         .accessibilityIdentifier("story-translate")
+    }
+}
+
+/// The excerpt reader's way to the story (the App Store build): the publisher's page in the in-app
+/// browser, spelled out under the description.
+struct ReadAtSourceButton: View {
+    let article: Article
+    @Environment(\.cardActions) private var actions
+
+    var body: some View {
+        Button {
+            actions.openOriginal(article)
+        } label: {
+            Label(L10n.t("ios.story.readAtSource", ["source": article.source.name]), systemImage: "safari")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
+        .controlSize(.large)
+        .accessibilityIdentifier("story-read-source")
     }
 }
 
@@ -506,6 +529,9 @@ struct StoryBody: View {
             } else {
                 StoryBlocks(blocks: store.displayedBlocks)
                     .accessibilityIdentifier("story-\(article.id)-text")
+            }
+            if case .excerpt = store.body {
+                ReadAtSourceButton(article: article)
             }
             CommentsSection(store: store.comments)
                 .id(StoryPage.commentsAnchor)

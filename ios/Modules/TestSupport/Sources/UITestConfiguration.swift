@@ -1,3 +1,4 @@
+import ArticleKit
 import CoreModels
 import DesignSystem
 import Dependencies
@@ -20,6 +21,7 @@ public struct UITestConfiguration: Sendable {
     public let fakeTranslation: String?
     public let fakeModel: String?
     public let forceNoAI: Bool
+    public let fullText: Bool
 
     /// `nil` unless the process was launched with `-UITestMode`.
     public static func fromProcess(_ info: ProcessInfo = .processInfo) -> UITestConfiguration? {
@@ -38,7 +40,8 @@ public struct UITestConfiguration: Sendable {
             seedPreferences: env[LaunchContract.Env.seedPrefs].flatMap { try? JSONDecoder().decode(Preferences.self, from: Data($0.utf8)) },
             fakeTranslation: env[LaunchContract.Env.fakeTranslation],
             fakeModel: env[LaunchContract.Env.fakeModel],
-            forceNoAI: env[LaunchContract.Env.forceNoAI] == "1"
+            forceNoAI: env[LaunchContract.Env.forceNoAI] == "1",
+            fullText: env[LaunchContract.Env.fullText] != "0"
         )
     }
 
@@ -57,6 +60,7 @@ public struct UITestConfiguration: Sendable {
         let photos = fixtures.appendingPathComponent("images")
         values.imageLoader = FileManager.default.fileExists(atPath: photos.path) ? .files(in: photos) : .testValue
         values.library = .swiftData(inMemory: true)
+        values.readerPolicy = fullText ? .fullText : .excerpt
         values.connectivity = .constant(!offline)
         values.onDeviceTranslation = switch fakeTranslation {
         case "installed": .fake(installed: true)

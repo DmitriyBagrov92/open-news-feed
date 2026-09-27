@@ -195,6 +195,7 @@ targets:
       - target: Persistence
       - target: Intelligence
       - target: DesignSystem
+      - target: ArticleKit
       - package: Dependencies
         product: Dependencies
 

@@ -79,6 +79,10 @@ Generated data (commit the outputs; the gate fails on drift):
   iPad scrolling went from 28 s to 160 s+ and froze for 30 s in the UI tests (found in P3).
 - No test ever calls the real on-device model or translator (unavailable/unreliable in the
   simulator); fakes are selected via `LaunchContract`.
+- **The App Store build shows no publisher text** (`ReaderPolicy.liveValue = .excerpt`, Guideline
+  5.2 — no licence for the publishers' full text): stories show the headline, the feed's description
+  and "Read the full story at …". The reader (extraction, key points, offline text) stays in the
+  code, tested with `.fullText`, for a licensed release.
 - Commits, pushes and deploys only when the user asks.
 
 ## UI tests (XCUITest) and the launch contract
@@ -98,7 +102,10 @@ answers summaries with "On-device: …" lines, `slow` the same after 1.5 s, `ref
 brief is the local digest, the fixture server's summarize answers 501; `showcase` answers from the
 newsroom's `ai.json` as "on-device"), `FORCE_NO_AI=1` (no model even with `FAKE_MODEL`). With
 `FIXTURES_DIR` at `Tests/Newsroom` (`LaunchContract.newsroomDirectory()`) photos load from its
-`images/`; the fixtures have none (letter tiles). `INITIAL_ROUTE=ahead` opens Today's forecast once the feed is in; `yourFeed` opens Your
+`images/`; the fixtures have none (letter tiles). `FULL_TEXT=0` is the App Store build's excerpt
+reader (`ReaderPolicy.excerpt`: headline, the feed's description, "Read the full story at …", no
+extraction, no key points of a story, nothing kept for offline); otherwise UI tests run the full-text
+reader the fixtures were captured for — unit/integration tests too (`ReaderPolicy.testValue`). `INITIAL_ROUTE=ahead` opens Today's forecast once the feed is in; `yourFeed` opens Your
 Feed (the onboarding deck on a fresh profile; seed `{"taste":{"count":5,…}}` for the ranked feed — the
 taste maps encode as `[key, value, …]` arrays); `battle` opens Bubble Battle (the arena on iPad, lanes on
 iPhone; fixture cluster `36fe6a64a99a` "Supreme Court": left The Guardian `b52427f78777` …).
@@ -194,6 +201,16 @@ hitches and Release launch are measured on a device (P11 checklist, Instruments)
   1 pt/step) or the cluster never settles. The display link runs only while a mounted cluster is
   awake. Phones and Reduce Motion get the lanes instead of the arena.
 - `tabViewBottomAccessory(isEnabled:content:)` is iOS 26.1 (plain variant 26.0 shows on every tab).
+- SwiftUI cancels a `.refreshable` action now and then; URLSession then fails with `cancelled`
+  (the client maps it to `CancellationError`). Run the refresh in a task of its own
+  (`FeedStore.refresh()`, `Task { … }.value`) and never leave a thinking state behind on
+  cancellation — the brief sat as a skeleton for good in TestFlight.
+- `/api/news` pages are offsets into a feed that grows at the top: after ~15 min a page can hold only
+  stories already shown. `loadMore` keeps stories older than the last one shown and walks past
+  empty pages at once (the end of the feed never asks twice by itself).
+- A language download (`prepareTranslation`: the system sheet, then the download) can take minutes:
+  never wait for it — `Translator` starts it and lets the server translate meanwhile; a cancelled
+  translation (the story closed) shows no error.
 - `OpenURLAction.Result.systemAction(_:prefersInApp:)` (26.0) opens links in the in-app browser.
 - `TranslationSession(installedSource:target:)` (26.0) works outside SwiftUI for installed pairs only;
   downloads need `.translationTask` + `prepareTranslation()`. `TranslationSession` and

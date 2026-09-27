@@ -1805,6 +1805,17 @@
         }
       }
     },
+    "ios.story.readAtSource" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the full story at {source}"
+          }
+        }
+      }
+    },
     "ios.time.now" : {
       "extractionState" : "manual",
       "localizations" : {

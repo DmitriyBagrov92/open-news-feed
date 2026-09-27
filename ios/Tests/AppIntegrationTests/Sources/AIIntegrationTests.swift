@@ -109,6 +109,37 @@ struct AIIntegrationTests {
         }
     }
 
+    @Test("a cancelled reload leaves the brief as it was, never thinking for good; pull to refresh outlives a cancelled action")
+    func briefAfterACancelledRefresh() async throws {
+        let cancelNext = LockedValue(false)
+        try await world(api: { real in
+            var client = real
+            client.news = { query in
+                // URLSession inside a cancelled task (the client maps it to CancellationError)
+                if cancelNext.value || Task.isCancelled { throw CancellationError() }
+                return try await real.news(query)
+            }
+            return client
+        }) { world in
+            let feed = world.feed()
+            await feed.reload()
+            await feed.runBrief()
+            let before = feed.brief
+            #expect(!before.isEmpty && !feed.isBriefThinking)
+
+            cancelNext.update { $0 = true }
+            await feed.reload()
+            #expect(!feed.isBriefThinking, "TestFlight: the brief sat thinking for good after a cancelled refresh")
+            #expect(feed.brief == before)
+
+            cancelNext.update { $0 = false }
+            let action = Task { await feed.refresh() } // SwiftUI cancels a refresh action now and then
+            action.cancel()
+            await action.value
+            #expect(await eventually { !feed.isBriefThinking && !feed.brief.isEmpty }, "the refresh went through and the brief came back")
+        }
+    }
+
     @Test("off screen the brief waits, and runs once the reader is back")
     func briefDeferred() async throws {
         try await world { world in

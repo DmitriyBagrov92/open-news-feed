@@ -11,7 +11,16 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { call } from './asc.mjs';
+import { call as once } from './asc.mjs';
+
+// App Store Connect answers the odd 500 (seen on deleting a screenshot): try again, backing off
+async function call(...args) {
+  for (let attempt = 1; ; attempt++) {
+    const response = await once(...args);
+    if ((response.status < 500 && response.status !== 429) || attempt === 4) return response;
+    await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+  }
+}
 
 const [localization, displayType, folder] = process.argv.slice(2);
 if (!localization || !displayType || !folder) {
@@ -50,11 +59,16 @@ for (const fileName of files) {
   if (reserved.status !== 201) fail(`reserving ${fileName}`, reserved);
   const { id, attributes } = reserved.body.data;
   for (const part of attributes.uploadOperations) {
-    const put = await fetch(part.url, {
-      method: part.method,
-      headers: Object.fromEntries(part.requestHeaders.map((h) => [h.name, h.value])),
-      body: bytes.subarray(part.offset, part.offset + part.length),
-    });
+    let put;
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      put = await fetch(part.url, {
+        method: part.method,
+        headers: Object.fromEntries(part.requestHeaders.map((h) => [h.name, h.value])),
+        body: bytes.subarray(part.offset, part.offset + part.length),
+      });
+      if (put.ok || (put.status < 500 && put.status !== 429)) break;
+      await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+    }
     if (!put.ok) throw new Error(`uploading ${fileName}: ${put.status}`);
   }
   const committed = await call('PATCH', `/v1/appScreenshots/${id}`, { data: {

@@ -25,14 +25,12 @@ final class AppStoreScreenshotTests: XCTestCase {
         shoot("01-today")
     }
 
-    /// A story and its key points, written on the device.
+    /// A story as the App Store build shows it: the photo, the headline, the publisher's summary and
+    /// the way to the full story at the source.
     func test2Story() {
         let app = launch("light", ["INITIAL_ROUTE": "story/\(Self.storyA)"])
-        XCTAssertTrue(app.staticTexts["story-\(Self.storyA)-title"].waitForExistence(timeout: 30))
-        pause(1.5)
-        app.buttons["story-summarize"].tap()
-        XCTAssertTrue(text(app, "Every ferry crossing is suspended").waitForExistence(timeout: 15))
-        pause(1.5)
+        XCTAssertTrue(app.buttons["story-read-source"].waitForExistence(timeout: 30))
+        pause(2)
         shoot("02-story")
     }
 
@@ -91,6 +89,7 @@ final class AppStoreScreenshotTests: XCTestCase {
         app.launchEnvironment[LaunchContract.Env.fixturesDir] = newsroom
         app.launchEnvironment[LaunchContract.Env.fakeModel] = "showcase"
         app.launchEnvironment[LaunchContract.Env.appearance] = appearance
+        app.launchEnvironment[LaunchContract.Env.fullText] = "0" // the App Store build's reader
         for (key, value) in environment { app.launchEnvironment[key] = value }
         if isPad { XCUIDevice.shared.orientation = .landscapeLeft } // before the launch: no rotation to wait out
         app.launch()
@@ -119,7 +118,8 @@ final class AppStoreScreenshotTests: XCTestCase {
         let upright = UIGraphicsImageRenderer(size: raw.size, format: format).image { _ in
             raw.draw(in: CGRect(origin: .zero, size: raw.size))
         }
-        let attachment = XCTAttachment(image: upright)
+        // PNG data of the opaque image: XCTAttachment(image:) writes an alpha channel regardless
+        let attachment = XCTAttachment(data: upright.pngData() ?? Data(), uniformTypeIdentifier: "public.png")
         attachment.name = "\(isPad ? "ipad" : "iphone")-\(name)"
         attachment.lifetime = .keepAlways
         add(attachment)

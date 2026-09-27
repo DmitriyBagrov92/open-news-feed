@@ -107,7 +107,7 @@ struct LaddersTests {
         #expect(prepared.value == 0)
     }
 
-    @Test("translate: a download is offered only for what the reader asked; background work uses the server")
+    @Test("translate: a download is offered only for what the reader asked — never waited for; the server answers meanwhile")
     func downloads() async {
         let prepared = LockedValue(0)
         let background = await withDependencies {
@@ -124,8 +124,9 @@ struct LaddersTests {
         } operation: {
             await Translator.ladder().translate(["Storm"], "de", "en", true)
         }
-        #expect(asked?.provider == "on-device")
-        #expect(prepared.value == 1)
+        #expect(asked?.provider == "mymemory", "the download took minutes on a device: the server answers now")
+        for _ in 0..<100 where prepared.value == 0 { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(prepared.value == 1, "the system is asked for the download all the same")
     }
 
     @Test("summarize: a 501 is remembered — the server is asked once, the local rung answers")
