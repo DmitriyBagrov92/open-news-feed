@@ -56,6 +56,9 @@ final class AccessibilityAuditTests: AcceptanceTestCase {
 
     func testBattle() throws {
         let app = launch([LaunchContract.Env.initialRoute: "battle"]) { app in app.descendants(matching: .any)["battle-legend"] }
+        // the settled screen: the brief written, not its "Summarizing…" row (Xcode 27 caught that one)
+        let brief = app.descendants(matching: .any).matching(identifier: "battle-brief").firstMatch
+        XCTAssertTrue(eventually("label CONTAINS 'HOW COVERAGE DIFFERS'", brief), brief.label)
         Thread.sleep(forTimeInterval: 2)
         try audit(app, "battle")
     }

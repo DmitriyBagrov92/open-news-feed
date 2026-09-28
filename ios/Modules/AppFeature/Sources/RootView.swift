@@ -210,10 +210,13 @@ public struct RootView: View {
             }
             .task { await openInitialStory() }
             .task {
-                // a story pane's column restored by UIKit without its story (see OrphanedInspector)
-                try? await Task.sleep(for: .milliseconds(250))
-                guard horizontalSizeClass == .regular, router.panes.isEmpty else { return }
-                await OrphanedInspector.repair { router.panes.isEmpty }
+                // a story pane's column restored by UIKit without its story (see OrphanedInspector) — the
+                // restore can land after the first look (1 launch in 12 with the iOS 27 SDK): look 3 times
+                for pause in [250, 500, 1000] {
+                    try? await Task.sleep(for: .milliseconds(pause))
+                    guard horizontalSizeClass == .regular, router.panes.isEmpty else { return }
+                    if await OrphanedInspector.repair(stillClosed: { router.panes.isEmpty }) > 0 { return }
+                }
             }
             .task { await openInitialForecast() }
             .task { if opensSettings { showsSettings = true } }

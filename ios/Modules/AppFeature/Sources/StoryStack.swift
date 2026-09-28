@@ -24,6 +24,10 @@ struct StoryStack<Root: View>: View {
         let regular = sizeClass == .regular
         NavigationStack(path: Binding(get: { router.paths[tab] ?? [] }, set: { router.paths[tab] = $0 })) {
             root
+                // iPadOS 27 leaves the inspector split's content column "not appeared" (InspectorAppearance)
+                .background {
+                    if #available(iOS 27.0, *), regular { InspectorAppearanceProbe().frame(width: 0, height: 0) }
+                }
                 .navigationDestination(for: StoryRoute.self) { route in
                     StoryPager(route: route, presentation: .push)
                         .navigationTransition(.zoom(sourceID: route.articleID, in: zoom))

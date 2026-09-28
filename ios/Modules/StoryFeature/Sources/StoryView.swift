@@ -150,6 +150,8 @@ public struct StoryPager: View {
             }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
+            // phones: up here, not in the dock — the story's own "Read the full story at …" leads there too
+            if !presentation.isPane { SourceButton(article: article) }
             SaveButton(article: article, live: live)
             ShareButton(article: article)
         }
@@ -162,16 +164,24 @@ public struct StoryPager: View {
                 }
             }
             ToolbarSpacer(.flexible, placement: .bottomBar)
-            ToolbarItemGroup(placement: .bottomBar) {
+            ToolbarItem(placement: .bottomBar) {
                 TranslateButton(store: store)
-                SourceButton(article: article)
             }
             ToolbarSpacer(.fixed, placement: .bottomBar)
-            ToolbarItemGroup(placement: .bottomBar) {
-                VoteButton(article: article, vote: .up, live: live)
-                VoteButton(article: article, vote: .down, live: live)
-                CommentsButton(store: store, live: live)
+            // iOS 27 moves what does not fit into a "More" menu: the conversation stays in sight
+            if #available(iOS 27.0, *) {
+                reactions(article, store, live).visibilityPriority(.high)
+            } else {
+                reactions(article, store, live)
             }
+        }
+    }
+
+    private func reactions(_ article: Article, _ store: StoryStore, _ live: ArticleLiveState) -> some ToolbarContent {
+        ToolbarItemGroup(placement: .bottomBar) {
+            VoteButton(article: article, vote: .up, live: live)
+            VoteButton(article: article, vote: .down, live: live)
+            CommentsButton(store: store, live: live)
         }
     }
 }

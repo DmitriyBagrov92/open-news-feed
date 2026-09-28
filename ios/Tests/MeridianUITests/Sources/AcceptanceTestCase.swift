@@ -13,6 +13,9 @@ class AcceptanceTestCase: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        // a test that rotated and then failed skips its `defer` (the failure unwinds past it): the
+        // next one would start in landscape
+        MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait } // XCTest sets up on the main thread
     }
 
     /// Launches the app on the fixture newsroom and waits for `element` (default: the hero card).
@@ -52,13 +55,23 @@ class AcceptanceTestCase: XCTestCase {
         app.staticTexts.matching(identifier: "toast").matching(NSPredicate(format: "label == %@", text)).firstMatch
     }
 
-    /// Makes sure a text field has keyboard focus (tap its text area, not a clear/mic button).
+    /// Makes sure a text field has keyboard focus (tap its text area, not a clear/mic button). Only
+    /// when it has none: on iOS 27 a tap on the focused field opens the edit menu, which then takes
+    /// the typing.
     func focus(_ field: XCUIElement) {
         for _ in 0..<3 {
-            if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { return }
+            if hasKeyboardFocus(field) { return }
             field.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
             Thread.sleep(forTimeInterval: 0.6)
         }
+    }
+
+    /// The field, its inner text view (the iPad's search field on iOS 27), or the keyboard it raised.
+    private func hasKeyboardFocus(_ field: XCUIElement) -> Bool {
+        if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { return true }
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        if field.descendants(matching: .any).matching(focused).firstMatch.exists { return true }
+        return XCUIApplication().keyboards.firstMatch.exists
     }
 
     /// Taps a tab — on iPhone the bar may be minimised after scrolling, so scroll back up first

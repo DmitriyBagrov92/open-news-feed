@@ -42,10 +42,11 @@ struct BattleArena: View {
                 arena.scrolled(from: old, to: new)
             }
             .task(id: ArenaKey(battles: store.battles.map(\.id), width: width, level: sizing.level)) {
-                arena.build(store.battles, width: width, level: sizing.level, now: now)
+                arena.build(store.battles, width: width, visibleHeight: geometry.size.height, level: sizing.level, now: now)
             }
         }
         .onAppear {
+            let store = store // the arena keeps it weakly
             arena.onVisibility = { [weak store] id, visible in store?.clusterVisible(id, visible) }
             arena.start()
         }
@@ -199,7 +200,10 @@ final class ArenaModel {
     /// Bumped whenever a tile moved: the links layer redraws.
     private(set) var frame = 0
 
-    @ObservationIgnored var onVisibility: (@MainActor (String, Bool) -> Void)?
+    /// Set on appear, which may come after the first layout found clusters in view: they are told at once.
+    @ObservationIgnored var onVisibility: (@MainActor (String, Bool) -> Void)? {
+        didSet { for cluster in clusters where cluster.isVisible { onVisibility?(cluster.id, true) } }
+    }
     /// The briefs' measured heights: a rebuilt arena (rotation, card size) keeps them — the brief's
     /// view survives the rebuild and does not report its unchanged size again.
     @ObservationIgnored private var briefHeights: [String: CGFloat] = [:]
@@ -214,8 +218,13 @@ final class ArenaModel {
     /// web `FIGHT_EVERY_MS`.
     static let fightEvery: Duration = .milliseconds(4500)
 
-    func build(_ battles: [Battle], width: CGFloat, level: Int, now: Int64) {
+    /// `visibleHeight` makes the viewport until the scroll view reports its geometry, which it need
+    /// not do before the first scroll (then no cluster was ever "in view": no brief).
+    func build(_ battles: [Battle], width: CGFloat, visibleHeight: CGFloat, level: Int, now: Int64) {
         guard width > 0, width.isFinite else { return }
+        if viewport.height <= 0, visibleHeight > 0, visibleHeight.isFinite {
+            viewport = CGRect(x: 0, y: 0, width: width, height: visibleHeight)
+        }
         let narrow = width < 640
         let radii = battles.map { battle in
             battle.articles.map { BattleLayout.radius(for: $0, now: now, narrow: narrow, level: level) }

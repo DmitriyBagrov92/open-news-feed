@@ -12,7 +12,7 @@ xcodegen generate                 # Meridian.xcodeproj is generated, git-ignored
 scripts/test.sh unit              # Swift Testing, iPhone 17 / iOS 26.4
 scripts/test.sh integration
 scripts/test.sh contract          # boots server.js (FEED_FIXTURE) on :4174, live client against it
-scripts/test.sh acceptance        # XCUITest on iPhone 17 + iPad Pro 13" (M5)
+scripts/test.sh acceptance        # XCUITest on iPhone 17 + iPad Pro 13" (M5), iOS 26.4 then iOS 27.0
 scripts/test.sh                   # all of the above (the gate)
 TEST_RUNNER_PERF=1 xcodebuild test … -only-testing:MeridianUITests/PerformanceTests
                                   # launch + scrolling metrics (outside the gate; see "Performance")
@@ -22,18 +22,15 @@ scripts/archive.sh                # Release archive + App Store Connect upload (
 node scripts/asc.mjs GET /v1/apps # the App Store Connect API (key from ~/.appstoreconnect/meridian.env)
 ```
 
-Toolchain: **Xcode 26.2** (Swift 6.2, `/Applications/Xcode.app`) building for the iOS 26.4 simulator runtime —
-the scripts pin it through `DEVELOPER_DIR` (xcode-select now points at Xcode 27).
-Xcode 27.0 (27A266a) is at `/Applications/Xcode_27.app` with the iOS 27.0 runtime (24A434): its iOS 27
-simulators have no Apple Intelligence model assets (generation fails, the brief is the local digest),
-and on this macOS 26.6 host every NEW iOS 27 simulator's PosterBoard crashes once at its first boot
-(`pf_posterPathInstanceURLForVersionsURL` assert, also without the app installed) — not ours; reuse
-booted simulators.
-Xcode 26.4.1 is installed but its iOS platform component is not ("iOS 26.4 is not installed" — fix in
-Xcode › Settings › Components, then `export DEVELOPER_DIR=/Applications/Xcode_26_4_1.app/Contents/Developer`).
-`SystemLanguageModel.tokenCount` exists only in the 26.4 SDK: guard it with `#if compiler(>=6.3)` +
-`#available(iOS 26.4, *)` (with 26.2 the estimate path compiles). Any web/server change also needs
-`npm test` green.
+Toolchain: **Xcode 27.0** (27A266a, Swift 6.4, iOS 27 SDK, `/Applications/Xcode_27.app`) — the scripts
+pin it through `DEVELOPER_DIR`; the app still runs on **iOS 26.0** and later (`deploymentTarget`), so the
+gate runs every scheme on the iOS 26.4 simulator runtime and the acceptance suite once more on iOS 27.0
+(what App Review uses). Builds up to 1.0 (115) came from Xcode 26.2 (`/Applications/Xcode.app`, 17C52).
+iOS 27.0 simulators (runtime 24A434) have no Apple Intelligence model assets (generation fails, the brief
+is the local digest), and on this macOS 26.6 host every NEW iOS 27 simulator's PosterBoard crashes once at
+its first boot (`pf_posterPathInstanceURLForVersionsURL` assert, also without the app installed) — not
+ours; reuse booted simulators. `SystemLanguageModel.tokenCount` is iOS 26.4 API: behind
+`#available(iOS 26.4, *)` if it is ever used. Any web/server change also needs `npm test` green.
 
 Generated data (commit the outputs; the gate fails on drift):
 - `node ios/scripts/export-golden.mjs` — input→output vectors from the pure web modules
@@ -171,7 +168,9 @@ off-screen are not hittable; wait with `XCTWaiter` + `XCTNSPredicateExpectation`
 phone the hero's headline sits under the tab bar at launch (`isHittable` still says true) — tap its photo;
 selectable story text is not always a `staticText` — query by label predicate; new test files need
 `xcodegen generate` before `build-for-testing`; a toast lives 3.5 s — assert it before any slow
-`eventually`; an element with an identifier is not found by its label through `query["text"]`. A UI test failing with "main thread busy for 30 s" is a
+`eventually`; an element with an identifier is not found by its label through `query["text"]`; a failed
+assertion (`continueAfterFailure = false`) unwinds past the test's `defer`, so device state a test changes
+(the orientation) is reset in `AcceptanceTestCase.setUp`. A UI test failing with "main thread busy for 30 s" is a
 real hang: profile the simulator app while the test runs — `sample <pid> 2` (the pid from `ps -axo
 pid,command | grep <device UDID> | grep Meridian.app/Meridian`) — and compare with the previous commit
 built in a `git worktree` under the same two-simulator load. A forever-repeating animation that stays
@@ -181,7 +180,8 @@ end thinking states that wait off screen. UIKit keeps the split view's column st
 scene session: a launch after an iPad story pane was left open could keep the pane's width (280 pt)
 as a trailing safe-area inset of the feed — an empty strip on the right, the toolbar short of the edge
 (a race, seen in App Store captures and in about one launch in three to ten).
-`OrphanedInspector.repair` fixes it a quarter of a second after launch; a new launch in a UI test is
+`OrphanedInspector.repair` looks 0.25, 0.75 and 1.75 s after launch (built with the iOS 27 SDK the restore
+landed after the first look in one launch of twelve); a new launch in a UI test is
 exactly such a relaunch, so iPad captures that follow a story can show it without the repair.
 `simctl status_bar … override --time` takes only UTC with milliseconds (`2026-09-27T06:41:00.000Z`)
 and changes the time, not the iPad's date — scripts/appstore-screenshots.sh therefore generates the
@@ -213,7 +213,7 @@ the launch shows the app's own main-thread work at ~0.2 s (fixture decoding 120 
 only; the SwiftData container 40 ms). The simulator reports scroll duration but no hitch ratio:
 hitches and Release launch are measured on a device (P11 checklist, Instruments).
 
-## Verified API notes (iOS 26.4 SDK)
+## Verified API notes (iOS 26.4 and 27 SDKs)
 
 - `Guardrails.permissiveContentTransformations` suppresses `guardrailViolation` **only for String
   generation**; `@Generable` output behaves like `.default`. Brief/summary/battle brief → String +
@@ -228,6 +228,22 @@ hitches and Release launch are measured on a device (P11 checklist, Instruments)
   unavailability hides ✦. `ModelGate` serialises generations and refuses in the background.
 - The brief runs itself like the web's (300 ms after a load, 800 ms after new stories, 400 ms after
   a language change, 0 for ↻, 2 s after coming back to a screen it skipped while away).
+- iOS 27 moves bottom-bar items that do not fit into a system "More" menu
+  (`ToolbarOverflowBarButtonItem`): an iPhone 17 bar holds about four besides ✦. `.visibilityPriority`
+  (iOS 27) picks what stays; `ToolbarContentBuilder` takes `if #available` (buildLimitedAvailability).
+  The phone's story dock is ✦ · 🌐 · ▲ ▼ 💬 (high priority); "open the original" sits in the top bar.
+- iPadOS 27: the split view behind a tab's `.inspector` never tells its content column that it appeared
+  (`_appearState` 0 under an appeared split; iPadOS 26 tells it late after a tab switch). UISearchController
+  then refuses every tap into a search field (`_searchBarShouldFinalizeBecomingFirstResponder`) — Saved's
+  search never opened, the search tab only by its own activation. `InspectorAppearanceProbe` (AppFeature,
+  in each tab's stack on iOS 27 wide windows) forwards the missing appearance with
+  `beginAppearanceTransition`/`endAppearanceTransition` when it was not told 1.5 s after entering a window.
+- iOS 27 opens the edit menu ("AutoFill") on a tap into a field that already has the focus, and the
+  menu then takes the typing: UI tests tap a field only when it has no focus (`focus(_:)`).
+- `onScrollGeometryChange` need not call its action before the first scroll, and `onAppear` can come
+  after the first layout (built with the iOS 27 SDK — on iOS 26.4 too): the arena seeds its viewport
+  from the `GeometryReader` and replays the clusters already in view when `onVisibility` is set —
+  without both, an iPad's Battle brief sat at "Summarizing…" until the first scroll.
 - Bubble Battle's arena (regular width, motion allowed) is a small position-based Verlet solver
   (`BattlePhysics`, unit-tested: no overlaps, sleeps, drag, fights) instead of the web's Matter.js;
   tiles are axis-aligned rounded squares. Rest is judged over a 30-step window (contacts and springs

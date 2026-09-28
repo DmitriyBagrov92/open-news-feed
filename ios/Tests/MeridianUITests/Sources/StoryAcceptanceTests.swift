@@ -60,7 +60,7 @@ final class StoryAcceptanceTests: AcceptanceTestCase {
             let app = launch()
             let gear = app.buttons["settings-open"]
             XCTAssertTrue(gear.waitForExistence(timeout: 10))
-            Thread.sleep(forTimeInterval: 1.5) // the repair runs a quarter of a second after the launch
+            Thread.sleep(forTimeInterval: 2.5) // the repair looks up to 1.75 s after the launch
             XCTAssertGreaterThan(gear.frame.maxX, app.windows.firstMatch.frame.width - 60,
                                  "round \(round): the toolbar reaches the window's edge")
         }
@@ -96,6 +96,8 @@ final class StoryAcceptanceTests: AcceptanceTestCase {
         XCTAssertTrue(app.buttons["story-prev"].isEnabled)
         app.typeKey(.leftArrow, modifierFlags: [])
         XCTAssertTrue(eventually("isHittable == true", title(app, hero)), "← goes back, like the web")
+        // settled on the first story (a key during the page animation starts from where it is then)
+        XCTAssertTrue(eventually("isEnabled == false", app.buttons["story-prev"]))
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(eventually("isHittable == true", title(app, row)), "→ goes forward")
     }

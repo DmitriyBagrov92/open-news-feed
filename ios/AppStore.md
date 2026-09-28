@@ -45,6 +45,19 @@ status in the web UI. **Submitted for review 2026-09-27 13:39 UTC** (review subm
 API: `POST /v1/reviewSubmissions`, an item with the version, `submitted: true`) — Waiting for Review.
 Release is manual: once approved, someone presses Release.
 
+## 1.0 rejected → 1.0.1 (2026-09-28)
+
+App Review stopped 1.0 (115) on 2026-09-27 with an automated "the app crashed on launch": no log,
+no device, and nothing reproduced it on iOS 26 or 27 simulators. The owner's answer is **1.0.1**,
+built with **Xcode 27** (iOS 27 SDK; the app still runs on iOS 26.0 and later): the safety pass
+(ios/CLAUDE.md "Nothing may end the app"), MetricKit crash reporting (`POST /api/diagnostics`,
+deployed 2026-09-28) and what iOS 27 showed (the iPad Battle brief, the phone's story dock). In App
+Store Connect the rejected version record is renamed 1.0 → 1.0.1 (`PATCH /v1/appStoreVersions/{id}`,
+`versionString`: a version that was never released can be; a second one cannot be created while it
+is open), the new build replaces 115, and the owner adds the App Privacy types *Diagnostics › Crash
+Data* and *Performance Data* before the same review submission goes back (`resolved` on the rejected
+item, `submitted: true`).
+
 ## Decisions to take before review
 
 - **Full article text (Guideline 5.2) — decided (b), 2026-09-27:** the App Store build shows the

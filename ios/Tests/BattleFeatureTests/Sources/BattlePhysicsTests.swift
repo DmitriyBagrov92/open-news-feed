@@ -99,8 +99,7 @@ struct BattlePhysicsTests {
         for _ in 0..<600 { physics.step() }
         var random = Seeded(state: 7)
         let pair = physics.fight(using: &random)
-        let fighters = try? #require(pair)
-        #expect(fighters.map { physics.bodies[$0.0].lean != physics.bodies[$0.1].lean } == true)
+        #expect(pair.map { physics.bodies[$0.0].lean != physics.bodies[$0.1].lean } == true)
         #expect(!physics.isAsleep)
         var worst = CGFloat.infinity
         for _ in 0..<1500 {

@@ -4,17 +4,19 @@
 #
 #   ios/scripts/test.sh [unit|integration|contract|acceptance|all]    (default: all)
 #
-# Toolchain: the default Xcode (26.2 — Xcode 26.4.1 on this Mac lacks its iOS platform component;
-# install it in Xcode › Settings › Components, then export DEVELOPER_DIR to switch).
-# Destinations (iOS 26.4 runtime): IPHONE_DEST / IPAD_DEST.
+# Destinations: IPHONE_DEST / IPAD_DEST on the oldest runtime at hand (iOS 26.4; the app supports
+# 26.0 and later) for every scheme, and IPHONE_LATEST_DEST / IPAD_LATEST_DEST (iOS 27.0, what App
+# Review runs) for the acceptance suite once more.
 set -euo pipefail
-# The app's toolchain is Xcode 26.2 (ios/CLAUDE.md), whatever xcode-select points at (Xcode 27 is
-# installed too); export DEVELOPER_DIR to build with another one.
-export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+# The app's toolchain is Xcode 27 (iOS 27 SDK; the app runs on iOS 26.0 and later — ios/CLAUDE.md),
+# whatever xcode-select points at; export DEVELOPER_DIR to build with another one.
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode_27.app/Contents/Developer}"
 IOS="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$IOS/.." && pwd)"
 IPHONE="${IPHONE_DEST:-platform=iOS Simulator,name=iPhone 17,OS=26.4}"
 IPAD="${IPAD_DEST:-platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=26.4}"
+IPHONE_LATEST="${IPHONE_LATEST_DEST:-platform=iOS Simulator,name=iPhone 17,OS=27.0}"
+IPAD_LATEST="${IPAD_LATEST_DEST:-platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0}"
 DERIVED="$IOS/build/DerivedData"
 SPM="$IOS/.spm-cache"
 WHAT="${1:-all}"
@@ -56,12 +58,16 @@ case "$WHAT" in
   unit) run Meridian-Unit "$IPHONE" ;;
   integration) run Meridian-Integration "$IPHONE" ;;
   contract) contract ;;
-  acceptance) run Meridian-Acceptance "$IPHONE" "$IPAD" ;;
+  acceptance)
+    run Meridian-Acceptance "$IPHONE" "$IPAD"
+    run Meridian-Acceptance "$IPHONE_LATEST" "$IPAD_LATEST"
+    ;;
   all)
     run Meridian-Unit "$IPHONE"
     run Meridian-Integration "$IPHONE"
     contract
     run Meridian-Acceptance "$IPHONE" "$IPAD"
+    run Meridian-Acceptance "$IPHONE_LATEST" "$IPAD_LATEST"
     ;;
   *)
     echo "usage: $0 [unit|integration|contract|acceptance|all]" >&2

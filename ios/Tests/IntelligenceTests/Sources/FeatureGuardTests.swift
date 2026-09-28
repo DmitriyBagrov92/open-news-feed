@@ -31,7 +31,7 @@ struct FeatureGuardTests {
     func finishedRuns() async throws {
         let store = defaults()
         let features = FeatureGuard(defaults: store, build: "1")
-        let value = try await features.run(.languageModel) { 42 }
+        let value = await features.run(.languageModel) { 42 }
         #expect(value == 42)
         await #expect(throws: CancellationError.self) {
             try await features.run(.translation) { () throws -> Int in throw CancellationError() }
