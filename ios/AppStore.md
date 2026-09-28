@@ -48,15 +48,18 @@ Release is manual: once approved, someone presses Release.
 ## 1.0 rejected → 1.0.1 (2026-09-28)
 
 App Review stopped 1.0 (115) on 2026-09-27 with an automated "the app crashed on launch": no log,
-no device, and nothing reproduced it on iOS 26 or 27 simulators. The owner's answer is **1.0.1**,
-built with **Xcode 27** (iOS 27 SDK; the app still runs on iOS 26.0 and later): the safety pass
-(ios/CLAUDE.md "Nothing may end the app"), MetricKit crash reporting (`POST /api/diagnostics`,
-deployed 2026-09-28) and what iOS 27 showed (the iPad Battle brief, the phone's story dock). In App
-Store Connect the rejected version record is renamed 1.0 → 1.0.1 (`PATCH /v1/appStoreVersions/{id}`,
-`versionString`: a version that was never released can be; a second one cannot be created while it
-is open), the new build replaces 115, and the owner adds the App Privacy types *Diagnostics › Crash
-Data* and *Performance Data* before the same review submission goes back (`resolved` on the rejected
-item, `submitted: true`).
+no device, and nothing reproduced it on iOS 26 or 27 simulators. The owner's answer is **1.0.1
+(120)**, built with **Xcode 27** (iOS 27 SDK; the app still runs on iOS 26.0 and later): the safety
+pass (ios/CLAUDE.md "Nothing may end the app"), MetricKit crash reporting (`POST /api/diagnostics`,
+deployed 2026-09-28) and what iOS 27 showed (the iPad Battle brief, the phone's story dock, iPad
+search fields refusing taps). Done through the API on 2026-09-28: the rejected version record renamed
+1.0 → 1.0.1 (`PATCH /v1/appStoreVersions/{id}` `versionString` — a version that was never released
+can be; a second one cannot be created while it is open); build 120 attached (processed in two
+minutes, export compliance from the Info.plist); the review notes open with a paragraph on the
+rejection and ask for a crash log if it happens again; the owner published App Privacy with
+*Diagnostics › Crash Data* and *Performance Data* (App Functionality, not linked, no tracking); the
+same review submission sent back (`resolved: true` on the rejected item, then `submitted: true`) —
+**Waiting for Review since 2026-09-28 12:52 UTC**. Release stays manual.
 
 ## Decisions to take before review
 
