@@ -7,43 +7,50 @@ public extension LanguageModelClient {
     /// Apple Intelligence on this device. Summaries and the brief generate free text with the
     /// permissive content-transformation guardrails (news retold may describe violence or crime —
     /// the SDK lifts guardrail errors only for String generation); the forecast is structured
-    /// output with the default guardrails, sanitized like the web's.
-    static func apple() -> LanguageModelClient {
+    /// output with the default guardrails, sanitized like the web's. Every generation runs under
+    /// `features`: should the framework ever end the app, the next launch goes without the model.
+    static func apple(guard features: FeatureGuard = .liveValue) -> LanguageModelClient {
         let gate = ModelGate()
         return LanguageModelClient(
             availability: {
-                switch SystemLanguageModel.default.availability {
+                guard !features.isPaused(.languageModel) else { return .unavailable }
+                return switch SystemLanguageModel.default.availability {
                 case .available: .available
                 case .unavailable(.modelNotReady): .notReady
                 case .unavailable: .unavailable
                 }
             },
             languages: {
-                Set(SystemLanguageModel.default.supportedLanguages.compactMap { $0.languageCode?.identifier })
+                guard !features.isPaused(.languageModel) else { return [] }
+                return Set(SystemLanguageModel.default.supportedLanguages.compactMap { $0.languageCode?.identifier })
             },
             respond: { instructions, prompt in
                 try await gate.run {
-                    let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
-                    let session = LanguageModelSession(model: model, instructions: instructions)
-                    let options = GenerationOptions(temperature: 0.3, maximumResponseTokens: 700)
-                    return try await session.respond(to: prompt, options: options).content
+                    try await features.run(.languageModel) {
+                        let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
+                        let session = LanguageModelSession(model: model, instructions: instructions)
+                        let options = GenerationOptions(temperature: 0.3, maximumResponseTokens: 700)
+                        return try await session.respond(to: prompt, options: options).content
+                    }
                 }
             },
             forecast: { instructions, exampleUser, exampleAssistant, prompt in
                 try await gate.run {
-                    // the worked example rides in the instructions: a small model copies the shape
-                    // it is shown (web: the example as a user / assistant turn pair)
-                    let session = LanguageModelSession(
-                        model: .default,
-                        instructions: instructions + "\n\nExample request:\n" + exampleUser + "\n\nExample answer:\n" + exampleAssistant
-                    )
-                    let response = try await session.respond(
-                        to: prompt, generating: ForecastCandidates.self,
-                        options: GenerationOptions(temperature: 0.5, maximumResponseTokens: 1400)
-                    )
-                    return response.content.forecasts.map {
-                        ForecastDraft(headline: $0.headline, why: $0.why, timeframe: $0.timeframe,
-                                      confidence: $0.confidence, basis: $0.basis)
+                    try await features.run(.languageModel) {
+                        // the worked example rides in the instructions: a small model copies the shape
+                        // it is shown (web: the example as a user / assistant turn pair)
+                        let session = LanguageModelSession(
+                            model: .default,
+                            instructions: instructions + "\n\nExample request:\n" + exampleUser + "\n\nExample answer:\n" + exampleAssistant
+                        )
+                        let response = try await session.respond(
+                            to: prompt, generating: ForecastCandidates.self,
+                            options: GenerationOptions(temperature: 0.5, maximumResponseTokens: 1400)
+                        )
+                        return response.content.forecasts.map {
+                            ForecastDraft(headline: $0.headline, why: $0.why, timeframe: $0.timeframe,
+                                          confidence: $0.confidence, basis: $0.basis)
+                        }
                     }
                 }
             }

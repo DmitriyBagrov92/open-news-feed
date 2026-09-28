@@ -5,6 +5,9 @@
 #   ios/scripts/screenshots.sh [--live] [--only iphone|ipad]
 #   (--live: the real meridi.info feed, real photography)
 set -euo pipefail
+# The app's toolchain is Xcode 26.2 (ios/CLAUDE.md), whatever xcode-select points at (Xcode 27 is
+# installed too); export DEVELOPER_DIR to build with another one.
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 IOS="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$IOS/screenshots"
 RESULTS="$IOS/build/screenshots.xcresult"

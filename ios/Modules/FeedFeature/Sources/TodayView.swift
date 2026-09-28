@@ -134,7 +134,7 @@ struct FeedList<Header: View>: View {
             .environment(\.storyList, StoryListRef(store))
             .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.25) { ids in
                 visibleBlocks = ids
-                let lookup = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0.items.map(\.id)) })
+                let lookup = Dictionary(blocks.map { ($0.id, $0.items.map(\.id)) }, uniquingKeysWith: { first, _ in first })
                 store.visibleIDs = ids.flatMap { lookup[$0] ?? [] }
                 if let last = ids.last, let index = blocks.firstIndex(where: { $0.id == last }), index >= blocks.count - 3 {
                     Task { await store.loadMore() }

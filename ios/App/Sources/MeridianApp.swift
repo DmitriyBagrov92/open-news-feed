@@ -25,9 +25,12 @@ struct MeridianApp: App {
         let configuration = UITestConfiguration.fromProcess()
         route = configuration?.initialRoute
         #endif
+        // first: a feature that went down with the previous launch is paused before anything runs it
+        let features = FeatureGuard.liveValue
         prepareDependencies {
-            $0.onDeviceTranslation = .apple(broker: translations)
-            $0.languageModel = .apple()
+            $0.featureGuard = features
+            $0.onDeviceTranslation = .apple(broker: translations, guard: features)
+            $0.languageModel = .apple(guard: features)
             #if DEBUG
             configuration?.apply(to: &$0) // fakes everywhere, the on-device translator included
             #endif

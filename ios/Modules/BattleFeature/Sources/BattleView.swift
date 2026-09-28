@@ -170,7 +170,7 @@ struct BubbleTile: View {
     var isFighting = false
     /// The title follows Dynamic Type up to a third larger: the tile is a poster of fixed size.
     @ScaledMetric(relativeTo: .headline) private var typeScale: CGFloat = 1
-    @Environment(ArticleStateStore.self) private var states
+    @EnvironmentStore private var states: ArticleStateStore
     @Environment(\.clockNow) private var now
     @Environment(\.colorScheme) private var scheme
     @Environment(\.provenanceRegistry) private var registry

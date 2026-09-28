@@ -187,3 +187,8 @@ public final class LibraryModel {
         try? await client.remove(id)
     }
 }
+
+extension LibraryModel: DetachedFallback {
+    /// Stands in when a view finds none in its environment (`EnvironmentStore`).
+    public static let detached = LibraryModel()
+}

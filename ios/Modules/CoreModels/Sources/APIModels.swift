@@ -337,7 +337,7 @@ public struct Battle: Sendable, Hashable, Codable, Identifiable {
         id = try c.decode(String.self, forKey: .id)
         topic = try c.decodeIfPresent([String].self, forKey: .topic) ?? []
         let raw = try c.decodeIfPresent([String: Int].self, forKey: .leans) ?? [:]
-        leans = Dictionary(uniqueKeysWithValues: raw.compactMap { key, value in Lean(rawValue: key).map { ($0, value) } })
+        leans = Dictionary(raw.compactMap { key, value in Lean(rawValue: key).map { ($0, value) } }, uniquingKeysWith: +)
         articles = try c.decode(Lossy<Article>.self, forKey: .articles).elements
     }
 
@@ -345,7 +345,7 @@ public struct Battle: Sendable, Hashable, Codable, Identifiable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id)
         try c.encode(topic, forKey: .topic)
-        try c.encode(Dictionary(uniqueKeysWithValues: leans.map { ($0.key.rawValue, $0.value) }), forKey: .leans)
+        try c.encode(Dictionary(leans.map { ($0.key.rawValue, $0.value) }, uniquingKeysWith: +), forKey: .leans)
         try c.encode(articles, forKey: .articles)
     }
 }
@@ -417,7 +417,7 @@ public struct Comment: Sendable, Hashable, Codable, Identifiable {
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
         avatar = (try? c.decodeIfPresent(Avatar.self, forKey: .avatar)) ?? Avatar(hue: 0, glyph: 0)
         let key = (try? c.decodeIfPresent(String.self, forKey: .authorKey)) ?? nil
-        authorKey = key.map(AuthorKey.isValid) == true ? key! : ""
+        if let key, AuthorKey.isValid(key) { authorKey = key } else { authorKey = "" }
         body = try c.decode(String.self, forKey: .body)
         createdAt = try c.decode(Timestamp.self, forKey: .createdAt)
         up = try c.decodeIfPresent(Int.self, forKey: .up) ?? 0

@@ -4,6 +4,7 @@ import CoreModels
 import Dependencies
 import DesignSystem
 import FeedFeature
+import Intelligence
 import Networking
 import Observation
 import Persistence
@@ -119,9 +120,9 @@ final class AppModel {
         today = FeedStore(category: initial, preferences: preferences, sources: sources, states: states, toasts: toasts)
         search = FeedStore(search: true, preferences: preferences, sources: sources, states: states, toasts: toasts)
         let (preferences, sources, states, toasts) = (preferences, sources, states, toasts)
-        categories = Dictionary(uniqueKeysWithValues: NewsCategory.feed.map {
+        categories = Dictionary(NewsCategory.feed.map {
             ($0, FeedStore(category: $0, locked: true, preferences: preferences, sources: sources, states: states, toasts: toasts))
-        })
+        }, uniquingKeysWith: { first, _ in first })
         yourFeed = YourFeedStore(preferences: preferences, library: library, sources: sources, states: states, toasts: toasts)
         battle = BattleStore(preferences: preferences, states: states)
     }
@@ -133,6 +134,7 @@ public struct RootView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
+    @Dependency(\.featureGuard) private var features
     @State private var model = AppModel()
     @State private var router: AppRouter
     /// The feed whose Ahead sheet is open.
@@ -256,6 +258,8 @@ public struct RootView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in
+                // a model or translator run the system suspends in the background is no crash
+                features.setForeground(phase != .background)
                 // Apple Intelligence may have been switched on in Settings meanwhile
                 if phase == .active { model.forecast.refreshAvailability() }
             }
@@ -373,7 +377,7 @@ public struct RootView: View {
 /// The globe: THE language (translation target, AI output) and auto-translate (web popover,
 /// index.html:146-162, `setLanguage` app.js:915-938).
 struct LanguageMenu: View {
-    @Environment(PreferencesStore.self) private var preferences
+    @EnvironmentStore private var preferences: PreferencesStore
 
     var body: some View {
         @Bindable var preferences = preferences

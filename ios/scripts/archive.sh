@@ -11,6 +11,9 @@
 # the key. The build number is the commit count, so every upload is new. --no-upload stops at an
 # .ipa in ios/build/export (to inspect or upload by hand).
 set -euo pipefail
+# The app's toolchain is Xcode 26.2 (ios/CLAUDE.md), whatever xcode-select points at (Xcode 27 is
+# installed too); export DEVELOPER_DIR to build with another one.
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 IOS="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_FILE="$HOME/.appstoreconnect/meridian.env"
 if [ -f "$ENV_FILE" ]; then # the environment wins over the file

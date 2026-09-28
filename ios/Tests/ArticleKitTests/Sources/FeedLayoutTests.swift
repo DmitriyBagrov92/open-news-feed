@@ -18,6 +18,18 @@ struct FeedLayoutTests {
         )
     }
 
+    @Test("a width that is not a width lays out one column; an absurd one stops at the maximum")
+    func columnsNeverTrap() {
+        #expect(FeedLayout.columns(forWidth: .infinity, cardMin: 270) == 1)
+        #expect(FeedLayout.columns(forWidth: .nan, cardMin: 270) == 1)
+        #expect(FeedLayout.columns(forWidth: -50, cardMin: 270) == 1)
+        #expect(FeedLayout.columns(forWidth: 1e9, cardMin: 270) == FeedLayout.maximumColumns)
+        #expect(FeedLayout.columns(forWidth: 1032, cardMin: 270) == 3)
+        let items = (0..<40).map { FeedItem(article: article($0), variant: $0 % 9 == 0 ? .hero : .row) }
+        let blocks = FeedLayout.blocks(items, columns: FeedLayout.maximumColumns)
+        #expect(blocks.flatMap(\.items).map(\.id) .sorted() == items.map(\.id).sorted(), "every story placed once")
+    }
+
     @Test("the first story with an image is hoisted and becomes the hero")
     func heroHoisting() {
         let articles = [article(0, image: false), article(1, image: false), article(2), article(3)]

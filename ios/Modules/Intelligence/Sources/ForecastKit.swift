@@ -155,7 +155,7 @@ public enum ForecastKit {
     public static func userPrompt(_ articles: [ForecastArticle], now: Int64) -> String {
         let lines = articles.enumerated().map { index, article -> String in
             let hours = (Double(now - article.publishedAt.milliseconds) / 3_600_000).rounded(.toNearestOrAwayFromZero)
-            let age = max(0, Int(hours))
+            let age = max(0, hours.clampedInt)
             let title = article.title.jsPrefix(120)
             let description = article.description.jsPrefix(160)
             let source = article.source.isEmpty ? "unknown" : article.source
@@ -296,7 +296,7 @@ public enum ForecastKit {
             for index in (item["basis"] as? [Any]) ?? [] {
                 let number = JS.number(index).rounded(.towardZero)
                 if number.isFinite, number >= 0, number < Double(articles.count) {
-                    let article = articles[Int(number)]
+                    let article = articles[number.clampedInt]
                     if !basis.contains(article.id) {
                         basis.append(article.id)
                         basisArticles.append(article)
@@ -361,7 +361,8 @@ enum JS {
 /// The web's regular expressions with JS semantics: without the `u` flag `\b`, `\w` and `\d` are
 /// ASCII (ICU's are Unicode), so those patterns are rewritten; `u` patterns use Unicode classes.
 struct JSRegex: @unchecked Sendable {
-    let regex: NSRegularExpression
+    /// `nil` only if the pattern failed to compile: it then matches nothing instead of ending the app.
+    let regex: NSRegularExpression?
 
     private static let wordClass = "[A-Za-z0-9_]"
 
@@ -372,27 +373,28 @@ struct JSRegex: @unchecked Sendable {
             .replacingOccurrences(of: #"\b"#, with: boundary)
             .replacingOccurrences(of: #"\w"#, with: Self.wordClass)
             .replacingOccurrences(of: #"\d"#, with: "[0-9]")
-        regex = try! NSRegularExpression(pattern: rewritten, options: caseInsensitive ? [.caseInsensitive] : [])
+        regex = try? NSRegularExpression(pattern: rewritten, options: caseInsensitive ? [.caseInsensitive] : [])
     }
 
     init(unicode pattern: String) {
-        regex = try! NSRegularExpression(pattern: pattern)
+        regex = try? NSRegularExpression(pattern: pattern)
     }
 
     func count(in text: String) -> Int {
-        regex.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text))
+        regex?.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text)) ?? 0
     }
 
     func matches(_ text: String) -> Bool {
-        regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+        regex?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
     }
 
     func replace(in text: String, with template: String) -> String {
-        regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: template)
+        regex?.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: template) ?? text
     }
 
     /// `text.split(regex)`: the pieces between matches, empty ones included.
     func split(_ text: String) -> [String] {
+        guard let regex else { return [text] }
         let ns = text as NSString
         var pieces: [String] = []
         var cursor = 0

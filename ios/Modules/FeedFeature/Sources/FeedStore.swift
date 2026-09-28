@@ -311,11 +311,11 @@ public final class FeedStore {
     /// page when the target is older than everything loaded.
     public func seek(to fraction: Double) async {
         guard let scale = timescale else { return }
-        if let index = scale.index(atFraction: fraction) {
+        if let index = scale.index(atFraction: fraction), items.indices.contains(index) {
             scrollTarget = items[index].id
         } else if hasMore {
             await loadMore()
-            if let scale = timescale, let index = scale.index(atFraction: fraction) {
+            if let scale = timescale, let index = scale.index(atFraction: fraction), items.indices.contains(index) {
                 scrollTarget = items[index].id
             }
         } else if let last = items.last {

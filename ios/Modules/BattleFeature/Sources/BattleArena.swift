@@ -179,8 +179,8 @@ final class ArenaCluster: Identifiable {
         id = battle.id
         self.battle = battle
         self.layout = layout
-        bubbles = battle.articles.enumerated().map { index, article in
-            ArenaBubble(article: article, index: index, radius: layout.radii[index], position: layout.positions[index])
+        bubbles = zip(battle.articles, zip(layout.radii, layout.positions)).enumerated().map { index, pair in
+            ArenaBubble(article: pair.0, index: index, radius: pair.1.0, position: pair.1.1)
         }
         physics = BattlePhysics(positions: layout.positions, radii: layout.radii, leans: battle.articles.map(\.lean),
                                 briefWidth: layout.briefWidth, clusterRadius: layout.radius)
@@ -215,7 +215,7 @@ final class ArenaModel {
     static let fightEvery: Duration = .milliseconds(4500)
 
     func build(_ battles: [Battle], width: CGFloat, level: Int, now: Int64) {
-        guard width > 0 else { return }
+        guard width > 0, width.isFinite else { return }
         let narrow = width < 640
         let radii = battles.map { battle in
             battle.articles.map { BattleLayout.radius(for: $0, now: now, narrow: narrow, level: level) }

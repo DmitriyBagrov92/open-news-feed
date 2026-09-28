@@ -12,13 +12,17 @@ enum OrphanedInspector {
     /// hidden a moment later (UIKit ignores a hide during the show), the inspector takes the inset
     /// with it; the strip was empty anyway, so nothing visible happens. `stillClosed` is asked again
     /// before the hide — a story opened meanwhile keeps its pane. Returns how many it repaired.
+    ///
+    /// Cosmetic, so it runs only where it was verified: an iPad (not an iPad app on a Mac), and only
+    /// on column-style split views — UIKit's column API is not for classic ones.
     @discardableResult
     static func repair(stillClosed: () -> Bool) async -> Int {
+        guard UIDevice.current.userInterfaceIdiom == .pad, !ProcessInfo.processInfo.isiOSAppOnMac else { return 0 }
         var stale: [UISplitViewController] = []
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
         var pending = windows.compactMap(\.rootViewController)
         while let controller = pending.popLast() {
-            if let split = controller as? UISplitViewController, !split.isShowing(.inspector),
+            if let split = controller as? UISplitViewController, split.style != .unspecified, !split.isShowing(.inspector),
                split.children.contains(where: { ($0.viewIfLoaded?.safeAreaInsets.right ?? 0) > split.view.safeAreaInsets.right + 0.5 }) {
                 stale.append(split)
             }

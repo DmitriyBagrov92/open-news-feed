@@ -33,14 +33,18 @@ public final class TranslationBroker {
 
 public extension OnDeviceTranslation {
     /// Apple's Translation framework: installed pairs translate offline on the device; a download
-    /// goes through the broker's host (the system sheet the reader confirms).
-    static func apple(broker: TranslationBroker) -> OnDeviceTranslation {
+    /// goes through the broker's host (the system sheet the reader confirms). Translations run under
+    /// `features`: should the framework ever end the app, the next launch translates on the server.
+    static func apple(broker: TranslationBroker, guard features: FeatureGuard = .liveValue) -> OnDeviceTranslation {
         OnDeviceTranslation(
             availability: { source, target in
-                await AppleTranslation.availability(source, target)
+                guard !features.isPaused(.translation) else { return .unsupported }
+                return await AppleTranslation.availability(source, target)
             },
             translate: { texts, source, target in
-                try await AppleTranslation.translate(texts, source, target)
+                try await features.run(.translation) {
+                    try await AppleTranslation.translate(texts, source, target)
+                }
             },
             prepare: { source, target in
                 await broker.request(AppleTranslation.language(source), AppleTranslation.language(target))

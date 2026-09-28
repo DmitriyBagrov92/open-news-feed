@@ -8,7 +8,7 @@ import SwiftUI
 /// as it was when saved — works offline. Local search (web: case-insensitive title + description),
 /// swipe right to remove.
 public struct SavedView: View {
-    @Environment(LibraryModel.self) private var library
+    @EnvironmentStore private var library: LibraryModel
     @Environment(\.cardSizing) private var sizing
     @State private var query = ""
     @State private var list = StoryList()

@@ -12,8 +12,8 @@ import SwiftUI
 /// Liquid Glass follows the system's own setting.
 public struct SettingsView: View {
     private let forecastAvailable: Bool
-    @Environment(PreferencesStore.self) private var preferences
-    @Environment(SourcesModel.self) private var sources
+    @EnvironmentStore private var preferences: PreferencesStore
+    @EnvironmentStore private var sources: SourcesModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Dependency(\.authorIdentity) private var identity
@@ -85,7 +85,7 @@ public struct SettingsView: View {
 
     private var cardSize: Binding<Double> {
         Binding(get: { Double(preferences.value.gridSize) },
-                set: { preferences.value.gridSize = Int($0.rounded()) })
+                set: { preferences.value.gridSize = $0.rounded().clampedInt })
     }
 
     /// Picking a language counts as asking for translation (web setLanguage).
@@ -197,8 +197,8 @@ public struct SettingsView: View {
 /// The sources by category, each switchable (web `renderSourcesList`): the outlet's flag, its
 /// name, its kind — or NEEDS KEY for a keyed feed the server has no key for.
 struct SourcesSettings: View {
-    @Environment(PreferencesStore.self) private var preferences
-    @Environment(SourcesModel.self) private var sources
+    @EnvironmentStore private var preferences: PreferencesStore
+    @EnvironmentStore private var sources: SourcesModel
 
     var body: some View {
         List {
@@ -232,7 +232,7 @@ struct SourcesSettings: View {
 
 private struct SourceRow: View {
     let source: SourceInfo
-    @Environment(PreferencesStore.self) private var preferences
+    @EnvironmentStore private var preferences: PreferencesStore
 
     var body: some View {
         let hidden = preferences.value.hiddenSources.contains(source.id)
@@ -263,7 +263,7 @@ private struct SourceRow: View {
 /// Commenters blocked from a comment's menu; unblocking brings their comments back the next time
 /// a story's comments load (web `renderBlockedList`).
 struct BlockedSettings: View {
-    @Environment(PreferencesStore.self) private var preferences
+    @EnvironmentStore private var preferences: PreferencesStore
 
     var body: some View {
         List {

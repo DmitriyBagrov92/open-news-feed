@@ -4,6 +4,9 @@
 #
 #   ios/scripts/shot.sh <name> [--device "iPhone 17"] [--dark] [--live] [--wait 4] [--no-build] [--env KEY=VALUE]...
 set -euo pipefail
+# The app's toolchain is Xcode 26.2 (ios/CLAUDE.md), whatever xcode-select points at (Xcode 27 is
+# installed too); export DEVELOPER_DIR to build with another one.
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 IOS="$(cd "$(dirname "$0")/.." && pwd)"
 NAME="${1:?usage: shot.sh <name> [--device NAME] [--dark] [--live] [--wait S] [--no-build]}"
 shift

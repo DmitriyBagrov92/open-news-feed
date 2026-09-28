@@ -80,3 +80,8 @@ final class LockedBox<Value: Sendable>: @unchecked Sendable {
         set { lock.withLock { stored = newValue } }
     }
 }
+
+extension PreferencesStore: DetachedFallback {
+    /// Stands in when a view finds none in its environment (`EnvironmentStore`).
+    public static let detached = PreferencesStore()
+}

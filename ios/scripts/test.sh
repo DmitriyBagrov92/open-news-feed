@@ -8,6 +8,9 @@
 # install it in Xcode › Settings › Components, then export DEVELOPER_DIR to switch).
 # Destinations (iOS 26.4 runtime): IPHONE_DEST / IPAD_DEST.
 set -euo pipefail
+# The app's toolchain is Xcode 26.2 (ios/CLAUDE.md), whatever xcode-select points at (Xcode 27 is
+# installed too); export DEVELOPER_DIR to build with another one.
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 IOS="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$IOS/.." && pwd)"
 IPHONE="${IPHONE_DEST:-platform=iOS Simulator,name=iPhone 17,OS=26.4}"

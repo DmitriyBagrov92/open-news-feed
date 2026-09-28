@@ -138,7 +138,7 @@ public struct TasteProfile: Sendable, Hashable, Codable {
                 return (key, min(TasteProfile.weightBound, max(-TasteProfile.weightBound, value)))
             }
             let kept = clamped.stableSorted { abs($0.1) > abs($1.1) }.prefix(cap)
-            return OrderedDictionary(uniqueKeysWithValues: kept.map { ($0.0, $0.1) })
+            return OrderedDictionary(kept.map { ($0.0, $0.1) }, uniquingKeysWith: { first, _ in first })
         }
         return TasteProfile(
             count: max(0, count),

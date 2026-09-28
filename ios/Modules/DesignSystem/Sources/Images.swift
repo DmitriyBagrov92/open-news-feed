@@ -1,3 +1,4 @@
+import CoreModels
 import Dependencies
 import ImageIO
 import SwiftUI
@@ -21,6 +22,9 @@ public struct LoadedImage: @unchecked Sendable {
 public actor ImagePipeline {
     public static let shared = ImagePipeline()
 
+    /// No photo is decoded larger than this on its long side, whatever size a view reports.
+    public static let maximumPixelSize: CGFloat = 4096
+
     private let session: URLSession
     private let memory = NSCache<NSString, CachedImage>()
     private var inFlight: [String: Task<LoadedImage?, Never>] = [:]
@@ -41,7 +45,7 @@ public actor ImagePipeline {
     }
 
     public func image(for url: URL, maxPixelSize: CGFloat) async -> LoadedImage? {
-        let key = "\(url.absoluteString)#\(Int(maxPixelSize))"
+        let key = "\(url.absoluteString)#\(maxPixelSize.clampedInt)"
         if let cached = memory.object(forKey: key as NSString) { return cached.value }
         if let task = inFlight[key] { return await task.value }
         let session = session
@@ -55,7 +59,7 @@ public actor ImagePipeline {
         let result = await task.value
         inFlight[key] = nil
         if let result {
-            let cost = Int(result.image.size.width * result.image.size.height * result.image.scale * result.image.scale * 4)
+            let cost = (result.image.size.width * result.image.size.height * result.image.scale * result.image.scale * 4).clampedInt
             memory.setObject(CachedImage(result), forKey: key as NSString, cost: cost)
         }
         return result
@@ -131,7 +135,8 @@ public struct RemoteImage<Placeholder: View>: View {
                 loaded = nil
                 guard let url, geometry.size.width > 0 else { return }
                 let pixels = max(geometry.size.width, geometry.size.height) * displayScale
-                guard let image = await loader.load(url, pixels), !Task.isCancelled,
+                guard pixels.isFinite, pixels > 0,
+                      let image = await loader.load(url, min(pixels, ImagePipeline.maximumPixelSize)), !Task.isCancelled,
                       image.pixelWidth == 0 || image.pixelWidth >= minimumPixelWidth
                 else { return }
                 withAnimation(.easeOut(duration: 0.35)) { loaded = image }

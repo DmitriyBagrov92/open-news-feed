@@ -85,9 +85,12 @@ public enum FeedLayout {
     /// Columns for a content width: one below 700 pt (the web's compact grid), otherwise as many
     /// `cardMin`-wide columns as fit with the web's 32 pt gutter.
     public static func columns(forWidth width: CGFloat, cardMin: CGFloat, gutter: CGFloat = 32) -> Int {
-        guard width >= 700 else { return 1 }
-        return max(2, Int((width + gutter) / (cardMin + gutter)))
+        guard width.isFinite, width >= 700, cardMin + gutter > 0 else { return 1 }
+        return min(maximumColumns, max(2, ((width + gutter) / (cardMin + gutter)).clampedInt))
     }
+
+    /// However wide the window, the mosaic stops here.
+    public static let maximumColumns = 12
 
     /// Packs cards into blocks like the web's dense grid (`grid-auto-flow: dense`): a poster spans
     /// two columns and 3 (hero) or 2 (wide) row heights; the next rows fill the columns beside it

@@ -1,3 +1,4 @@
+import CoreModels
 import Observation
 import SwiftUI
 
@@ -30,7 +31,7 @@ public final class ToastCenter {
 
 /// The stack of toasts, as glass capsules.
 public struct ToastOverlay: View {
-    @Environment(ToastCenter.self) private var center
+    @EnvironmentStore private var center: ToastCenter
 
     public init() {}
 
@@ -70,4 +71,9 @@ public struct GlassBanner: View {
             .padding(.vertical, 9)
             .glassEffect(.regular, in: .capsule)
     }
+}
+
+extension ToastCenter: DetachedFallback {
+    /// Stands in when a view finds none in its environment (`EnvironmentStore`).
+    public static let detached = ToastCenter()
 }

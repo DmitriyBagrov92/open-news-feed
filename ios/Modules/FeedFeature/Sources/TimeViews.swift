@@ -65,7 +65,7 @@ struct TimeRail: View {
                         dragFraction = nil
                     }
             )
-            .sensoryFeedback(.selection, trigger: dragFraction.map { Int($0 * 24) })
+            .sensoryFeedback(.selection, trigger: dragFraction.map { ($0 * 24).clampedInt })
         }
         .frame(width: 30)
         .accessibilityElement(children: .ignore)

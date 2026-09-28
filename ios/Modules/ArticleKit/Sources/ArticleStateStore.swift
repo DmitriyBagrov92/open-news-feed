@@ -307,3 +307,8 @@ public final class ArticleStateStore {
         }
     }
 }
+
+extension ArticleStateStore: DetachedFallback {
+    /// Stands in when a view finds none in its environment (`EnvironmentStore`).
+    public static let detached = ArticleStateStore(library: .detached, preferences: .detached, toasts: .detached)
+}

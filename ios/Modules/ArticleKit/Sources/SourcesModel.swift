@@ -29,3 +29,8 @@ public final class SourcesModel {
         nativeLanguages = Set(response.languages)
     }
 }
+
+extension SourcesModel: DetachedFallback {
+    /// Stands in when a view finds none in its environment (`EnvironmentStore`).
+    public static let detached = SourcesModel()
+}

@@ -38,8 +38,8 @@ public enum RelativeTime {
         guard let due else { return "" }
         let hours = Double(due - now) / Double(hour)
         if hours <= 1 { return L10n.t("time.anyMoment") }
-        if hours < 48 { return L10n.t("time.withinHrs", ["n": String(Int(hours.rounded(.up)))]) }
-        if hours < 144 { return L10n.t("time.withinDays", ["n": String(Int((hours / 24).rounded(.up)))]) }
+        if hours < 48 { return L10n.t("time.withinHrs", ["n": String(hours.rounded(.up).clampedInt)]) }
+        if hours < 144 { return L10n.t("time.withinDays", ["n": String((hours / 24).rounded(.up).clampedInt)]) }
         return L10n.t("time.thisWeek")
     }
 

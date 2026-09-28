@@ -22,7 +22,13 @@ scripts/archive.sh                # Release archive + App Store Connect upload (
 node scripts/asc.mjs GET /v1/apps # the App Store Connect API (key from ~/.appstoreconnect/meridian.env)
 ```
 
-Toolchain: the default **Xcode 26.2** (Swift 6.2) building for the iOS 26.4 simulator runtime.
+Toolchain: **Xcode 26.2** (Swift 6.2, `/Applications/Xcode.app`) building for the iOS 26.4 simulator runtime —
+the scripts pin it through `DEVELOPER_DIR` (xcode-select now points at Xcode 27).
+Xcode 27.0 (27A266a) is at `/Applications/Xcode_27.app` with the iOS 27.0 runtime (24A434): its iOS 27
+simulators have no Apple Intelligence model assets (generation fails, the brief is the local digest),
+and on this macOS 26.6 host every NEW iOS 27 simulator's PosterBoard crashes once at its first boot
+(`pf_posterPathInstanceURLForVersionsURL` assert, also without the app installed) — not ours; reuse
+booted simulators.
 Xcode 26.4.1 is installed but its iOS platform component is not ("iOS 26.4 is not installed" — fix in
 Xcode › Settings › Components, then `export DEVELOPER_DIR=/Applications/Xcode_26_4_1.app/Contents/Developer`).
 `SystemLanguageModel.tokenCount` exists only in the 26.4 SDK: guard it with `#if compiler(>=6.3)` +
@@ -84,6 +90,19 @@ Generated data (commit the outputs; the gate fails on drift):
   and "Read the full story at …". The reader (extraction, key points, offline text) stays in the
   code, tested with `.fullText`, for a licensed release.
 - Commits, pushes and deploys only when the user asks.
+- **Nothing may end the app** — a missing system feature switches that feature off, never the app:
+  - stores come from the environment through `@EnvironmentStore` (DesignSystem), never
+    `@Environment(Store.self)`: SwiftUI stops the app when an object is missing; the wrapper hands
+    the view the store's `detached` instance (`DetachedFallback`, CoreModels) and logs a fault;
+  - Apple's in-process frameworks (FoundationModels, Translation) run under `FeatureGuard`
+    (Intelligence): a feature still marked as running at the next launch — the app ended inside it —
+    stays off for 3 days or until an app / OS update, and the ladders fall through to the server and
+    local rungs; availability is checked before every use;
+  - floating → `Int` through `.clampedInt` (NaN / infinity trap in `Int(_:)`); no
+    `Dictionary(uniqueKeysWithValues:)` over data (`uniquingKeysWith:`); no `try!`, no force unwraps,
+    indices only after a bounds check; sizes from layout are checked `isFinite` before use;
+  - system notifications (GameController) reach view state through `.receive(on: DispatchQueue.main)`;
+    UIKit's column API only on column-style split views, only on an iPad (not an iPad app on a Mac).
 
 ## UI tests (XCUITest) and the launch contract
 

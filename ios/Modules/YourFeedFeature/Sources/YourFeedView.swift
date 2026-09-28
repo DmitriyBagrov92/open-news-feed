@@ -90,7 +90,7 @@ public struct YourFeedView: View {
 /// fade in with the distance; past 80 pt it flies off, short of it springs back.
 struct OnboardingDeck: View {
     let store: YourFeedStore
-    @Environment(ArticleStateStore.self) private var states
+    @EnvironmentStore private var states: ArticleStateStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drag: CGSize = .zero
     @State private var flying = false

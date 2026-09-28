@@ -1,4 +1,5 @@
 import ArticleKit
+import Combine
 import CoreModels
 import DesignSystem
 import GameController
@@ -33,9 +34,9 @@ public struct StoryPager: View {
     /// with a hardware keyboard attached: a focused view makes iOS raise the software keyboard
     /// whenever a menu opens (the comment menus — found in P7).
     @State private var hasHardwareKeyboard = GCKeyboard.coalesced != nil
-    @Environment(PreferencesStore.self) private var preferences
-    @Environment(ToastCenter.self) private var toasts
-    @Environment(ArticleStateStore.self) private var states
+    @EnvironmentStore private var preferences: PreferencesStore
+    @EnvironmentStore private var toasts: ToastCenter
+    @EnvironmentStore private var states: ArticleStateStore
 
     public init(route: StoryRoute, presentation: StoryPresentation) {
         self.route = route
@@ -88,11 +89,12 @@ public struct StoryPager: View {
         .onKeyPress(.leftArrow) { go(-1) ? .handled : .ignored }
         .onKeyPress(.rightArrow) { go(1) ? .handled : .ignored }
         .onAppear { hasKeyboardFocus = true }
-        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidConnect)) { _ in
+        // GameController does not promise the main thread for these; the view's state must get them there
+        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidConnect).receive(on: DispatchQueue.main)) { _ in
             hasHardwareKeyboard = true
             hasKeyboardFocus = true
         }
-        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidDisconnect)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidDisconnect).receive(on: DispatchQueue.main)) { _ in
             hasHardwareKeyboard = GCKeyboard.coalesced != nil
         }
         .background(Color(.systemBackground))
@@ -321,7 +323,7 @@ struct VoteButton: View {
     let article: Article
     let vote: Vote
     let live: ArticleLiveState
-    @Environment(ArticleStateStore.self) private var states
+    @EnvironmentStore private var states: ArticleStateStore
 
     var body: some View {
         let reactions = live.reactions ?? .zero
@@ -370,7 +372,7 @@ struct CommentsButton: View {
 struct SaveButton: View {
     let article: Article
     let live: ArticleLiveState
-    @Environment(ArticleStateStore.self) private var states
+    @EnvironmentStore private var states: ArticleStateStore
 
     var body: some View {
         Button {

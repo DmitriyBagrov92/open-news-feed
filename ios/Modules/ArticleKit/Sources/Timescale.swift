@@ -23,7 +23,7 @@ public struct Timescale: Sendable, Equatable {
         var result = Array(repeating: 0, count: count)
         for time in times {
             let fraction = Double(time - oldest) / Double(range)
-            result[min(count - 1, max(0, Int(fraction * Double(count))))] += 1
+            result[min(count - 1, max(0, (fraction * Double(count)).clampedInt))] += 1
         }
         return result
     }
