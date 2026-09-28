@@ -16,6 +16,7 @@ import {
   listReports, hideComment, restoreComment, removeComment, banAuthor, unbanAuthor, listBans,
 } from './lib/comments.js';
 import { notifyModeration } from './lib/notify.js';
+import { initDiagnostics, recordDiagnostic, listDiagnostics, getDiagnostic, DiagnosticsError } from './lib/diagnostics.js';
 import { renderLegal, LEGAL_PAGES } from './lib/legal.js';
 import { getBattles } from './lib/battles.js';
 import * as log from './lib/log.js';
@@ -53,6 +54,8 @@ app.use((req, res, next) => {
 });
 // Before static: page loads of index.html count as visits.
 app.use(usageMiddleware());
+// MetricKit reports (hang stacks) run larger than any other body: their own parser, first.
+app.use('/api/diagnostics', express.json({ limit: '1mb' }));
 app.use(express.json({ limit: '256kb' }));
 
 // ── entry page + crawler files (before static, which would serve the raw
@@ -318,6 +321,13 @@ app.post('/api/translate', wrap(async (req, res) => {
   res.json(await translateTexts(texts, target, typeof source === 'string' ? source : 'en'));
 }));
 
+// Crash and performance reports from the iOS app (lib/diagnostics.js): no identity, their own bucket.
+const diagnosticsLimiter = createLimiter({ limit: 30 });
+app.post('/api/diagnostics', wrap((req, res) => {
+  limitWith(diagnosticsLimiter, req, 'Too many reports, slow down');
+  res.status(201).json(recordDiagnostic(req.body || {}));
+}));
+
 app.get('/api/health', wrap((req, res) => {
   const s = store.stats();
   // ok once at least one refresh has succeeded; 503 until then so the
@@ -387,6 +397,16 @@ app.delete('/api/admin/bans/:key', admin((req, res) => {
   res.json({ unbanned: true });
 }));
 
+// Crash and performance reports (scripts/diagnostics.mjs reads and symbolicates them).
+app.get('/api/admin/diagnostics', admin((req, res) => {
+  res.json({ diagnostics: listDiagnostics({ limit: req.query.limit, kind: req.query.kind }) });
+}));
+app.get('/api/admin/diagnostics/:id', admin((req, res) => {
+  const found = getDiagnostic(req.params.id);
+  if (!found) throw httpError(404, 'unknown-diagnostic', 'No such report');
+  res.json(found);
+}));
+
 app.use('/api', (req, res, next) => next(httpError(404, 'not-found', 'Unknown API endpoint')));
 
 // ── fixture mode (tests only) ────────────────────────────────────────────────
@@ -414,7 +434,7 @@ if (FIXTURE) {
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   const status =
-    err instanceof ExtractError || err instanceof CommentError
+    err instanceof ExtractError || err instanceof CommentError || err instanceof DiagnosticsError
       ? err.status
       : err.status || err.statusCode || 500;
   const hasCode = typeof err.code === 'string' && /^[a-z][a-z-]*$/.test(err.code);
@@ -482,9 +502,14 @@ export async function boot({ listen = true } = {}) {
     process.on('SIGTERM', () => shutdown('SIGTERM'));
     process.on('SIGINT', () => shutdown('SIGINT'));
   }
-  await initComments({ dbPath: process.env.COMMENTS_DB || './data/comments.db' }).catch((err) =>
+  const commentsDb = process.env.COMMENTS_DB || './data/comments.db';
+  await initComments({ dbPath: commentsDb }).catch((err) =>
     log.warn('comments init failed', log.errorFields(err))
   );
+  // beside the comments (the same volume in production)
+  const diagnosticsDb = process.env.DIAGNOSTICS_DB
+    || (commentsDb === ':memory:' ? ':memory:' : path.join(path.dirname(commentsDb), 'diagnostics.db'));
+  await initDiagnostics({ dbPath: diagnosticsDb });
   store.startRefreshLoop();
   if (INDEXNOW_KEY && INDEXNOW_ORIGIN) {
     const indexNow = createIndexNow({

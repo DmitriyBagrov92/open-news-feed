@@ -51,4 +51,20 @@ struct ContractTests {
         let after = try await writer.comments(CommentsQuery(articleID: article.id))
         #expect(!after.comments.contains { $0.id == created.id })
     }
+
+    @Test("a MetricKit crash report goes through the live client; one that is not a diagnostic is refused for good")
+    func diagnostics() async throws {
+        let origin = try #require(ContractServer.origin)
+        let client = MeridianAPIClient.live(baseURL: origin, identity: .inMemory())
+        let crash = try Fixtures.data("diagnostics/metrickit-crash.json")
+        let report = try #require(DiagnosticReport.envelope(kind: "crash", diagnostic: crash, appVersion: "1.0", appBuild: "116"))
+        try await client.sendDiagnostic(report)
+        let bogus = try #require(DiagnosticReport.envelope(kind: "crash", diagnostic: Data("{}".utf8), appVersion: "1.0", appBuild: "116"))
+        do {
+            try await client.sendDiagnostic(bogus)
+            Issue.record("a report without MetricKit metadata was taken")
+        } catch let error as APIError {
+            #expect(error.status == 400 && error.code == "bad-diagnostic")
+        }
+    }
 }

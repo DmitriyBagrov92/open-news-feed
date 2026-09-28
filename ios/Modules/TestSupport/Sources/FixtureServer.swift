@@ -202,6 +202,9 @@ public final class FixtureServer: @unchecked Sendable {
             },
             summarize: { _ in
                 throw APIError.server(status: 501, code: "premium-only", message: "Server-side AI summarization is a planned premium feature", retryAfter: nil)
+            },
+            sendDiagnostic: { _ in
+                // the fixture world has no MetricKit reports to keep
             }
         )
     }

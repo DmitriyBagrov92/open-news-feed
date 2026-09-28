@@ -35,6 +35,12 @@ struct MeridianApp: App {
             configuration?.apply(to: &$0) // fakes everywhere, the on-device translator included
             #endif
         }
+        // crash and performance reports of earlier runs (not in the UI tests' faked world)
+        #if DEBUG
+        if configuration == nil { MetricKitReporter.shared.start() }
+        #else
+        MetricKitReporter.shared.start()
+        #endif
         #if DEBUG
         switch ProcessInfo.processInfo.environment[LaunchContract.Env.appearance] {
         case "dark": scheme = .dark

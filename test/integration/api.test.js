@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { startServer, store } from '../helpers/server.js';
 
 let base, close;
@@ -280,5 +281,37 @@ test('privacy, terms and support pages carry the support address', async () => {
     assert.match(await (await get('/privacy/')).text(), /<title>Privacy Policy/, 'a trailing slash is the same page');
   } finally {
     delete process.env.SUPPORT_EMAIL;
+  }
+});
+
+test('diagnostics: an iOS crash report is stored without identity, bad ones are refused, admins read it back', async () => {
+  const crash = JSON.parse(readFileSync(new URL('../../ios/Tests/Fixtures/diagnostics/metrickit-crash.json', import.meta.url)));
+  const client = { 'X-Forwarded-For': '203.0.113.50' };
+  const created = await post('/api/diagnostics', { kind: 'crash', appVersion: '1.0', appBuild: '116', diagnostic: crash }, client);
+  assert.equal(created.status, 201);
+  const { id } = await created.json();
+  assert.match(id, /^[0-9a-f]{16}$/);
+  assert.equal((await post('/api/diagnostics', { kind: 'crash', diagnostic: {} }, client)).status, 400);
+  // hang stacks run long: up to 1 MB is taken, more is refused
+  const long = { kind: 'hang', diagnostic: { diagnosticMetaData: { hangDuration: '9 sec' }, pad: 'x'.repeat(600_000) } };
+  assert.equal((await post('/api/diagnostics', long, client)).status, 201);
+  const huge = { kind: 'hang', diagnostic: { diagnosticMetaData: {}, pad: 'x'.repeat(1_100_000) } };
+  assert.equal((await post('/api/diagnostics', huge, client)).status, 413);
+
+  delete process.env.ADMIN_TOKEN;
+  assert.equal((await get('/api/admin/diagnostics')).status, 404, 'no admin token on the server: no endpoint');
+  process.env.ADMIN_TOKEN = 'test-admin-token-0123456789';
+  try {
+    const auth = { Authorization: 'Bearer test-admin-token-0123456789', 'X-Forwarded-For': '192.0.2.40' };
+    const { diagnostics } = await (await get('/api/admin/diagnostics?kind=crash', auth)).json();
+    const listed = diagnostics.find((d) => d.id === id);
+    assert.equal(listed.summary.topFrame, 'StoryFeature +184420');
+    assert.equal(listed.diagnostic, undefined);
+    const whole = await (await get(`/api/admin/diagnostics/${id}`, auth)).json();
+    assert.deepEqual(whole.diagnostic, crash);
+    assert.equal((await get('/api/admin/diagnostics/0000000000000000', auth)).status, 404);
+    assert.equal((await get('/api/admin/diagnostics?kind=oops', auth)).status, 400);
+  } finally {
+    delete process.env.ADMIN_TOKEN;
   }
 });

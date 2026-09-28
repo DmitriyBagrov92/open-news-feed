@@ -1,0 +1,66 @@
+{
+  "version": "1.0.0",
+  "callStackTree": {
+    "callStackPerThread": true,
+    "callStacks": [
+      {
+        "threadAttributed": false,
+        "callStackRootFrames": [
+          {
+            "binaryUUID": "6FAE6738-0877-3F55-80B9-6AE42FCB8606",
+            "offsetIntoBinaryTextSegment": 2928,
+            "sampleCount": 1,
+            "binaryName": "libsystem_kernel.dylib",
+            "address": 7520283504
+          }
+        ]
+      },
+      {
+        "threadAttributed": true,
+        "callStackRootFrames": [
+          {
+            "binaryUUID": "E9CBEBE9-BFEE-3385-AF52-D32C606E46BE",
+            "offsetIntoBinaryTextSegment": 25005204,
+            "sampleCount": 1,
+            "binaryName": "SwiftUICore",
+            "address": 7604108436,
+            "subFrames": [
+              {
+                "binaryUUID": "0B7C934A-CFC2-35C4-90B6-3E2A17F0B24C",
+                "offsetIntoBinaryTextSegment": 184420,
+                "sampleCount": 1,
+                "binaryName": "StoryFeature",
+                "address": 4340551780,
+                "subFrames": [
+                  {
+                    "binaryUUID": "4EF60512-FEB6-3AFD-B62F-C269231A6780",
+                    "offsetIntoBinaryTextSegment": 90412,
+                    "sampleCount": 1,
+                    "binaryName": "Meridian",
+                    "address": 4342571308
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnosticMetaData": {
+    "appBuildVersion": "116",
+    "appVersion": "1.0",
+    "bundleIdentifier": "info.meridi.app",
+    "deviceType": "iPad14,1",
+    "exceptionCode": 0,
+    "exceptionType": 6,
+    "isTestFlightApp": false,
+    "lowPowerModeEnabled": false,
+    "osVersion": "iPhone OS 27.0 (24A430)",
+    "pid": 812,
+    "platformArchitecture": "arm64e",
+    "regionFormat": "US",
+    "signal": 5,
+    "terminationReason": "Namespace SIGNAL, Code 5, Trace/BPT trap: 5"
+  }
+}

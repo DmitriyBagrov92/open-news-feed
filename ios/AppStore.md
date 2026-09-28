@@ -122,12 +122,16 @@ Translation uses Apple's Translation framework; language packs download only whe
 
 ## Privacy answers (App Store Connect › App Privacy)
 
-Matches the manifest: **no tracking**. Data collected, not linked to the user, for App
-Functionality only: *User Content › Other User Content* (comments), *Identifiers › User ID* (the
-random anonymous ID that signs comments, votes and reports; resettable in Settings), *Usage Data ›
-Product Interaction* (votes and reports). Everything else — preferences, saved stories, the taste
-profile, translations done on the device — stays on the device. Export compliance: the app uses
-only standard HTTPS (`ITSAppUsesNonExemptEncryption = NO`).
+Matches the manifest: **no tracking**. Data collected, not linked to the user, for App Functionality
+only: *User Content › Other User Content* (comments), *Identifiers › User ID* (the random anonymous
+ID that signs comments, votes and reports; resettable in Settings), *Usage Data › Product
+Interaction* (votes and reports), and — from the first build after 115 — *Diagnostics › Crash Data*
+and *Diagnostics › Performance Data* (the MetricKit crash, hang, launch, CPU and disk reports iOS
+hands the app on devices whose owners share analytics with developers; `POST /api/diagnostics`, no
+identifier). **The owner must add the two Diagnostics types in App Store Connect before that build
+is submitted.** Everything else — preferences, saved stories, the taste profile, translations done
+on the device — stays on the device. Export compliance: the app uses only standard HTTPS
+(`ITSAppUsesNonExemptEncryption = NO`).
 
 ## Still open in the repo
 

@@ -348,6 +348,28 @@ bans; v4 backfills author keys).
   configured). The apps link to them; the iOS comment composer requires
   accepting the rules once.
 
+### Diagnostics (iOS crash and performance reports)
+
+iOS (Apple's MetricKit) hands the app the diagnostics of its earlier runs — on
+devices whose owner shares analytics with app developers — and the app forwards
+each one (`lib/diagnostics.js`; iOS: `MetricKitReporter` + `DiagnosticsOutbox`).
+
+**`POST /api/diagnostics`** — no identity header; its own bucket (30/min per
+address) and body limit (1 MB); body
+`{ kind: "crash"|"hang"|"cpu"|"disk"|"launch", appVersion, appBuild, diagnostic }`
+where `diagnostic` is one MetricKit diagnostic's `jsonRepresentation()`
+(`diagnosticMetaData` + `callStackTree`) → `201 { id }`; `400 bad-diagnostic`
+for anything else. Kept 90 days, newest 2000, beside the comments database
+(`DIAGNOSTICS_DB` overrides the path).
+
+Admin (the same bearer rule as moderation):
+`GET /api/admin/diagnostics?limit=50&kind=crash` → `{ diagnostics: [ { id,
+receivedAt, kind, appVersion, appBuild, summary: { osVersion, device,
+exceptionType, signal, terminationReason, exception, duration, topFrame, … } } ] }`,
+newest first; `GET /api/admin/diagnostics/:id` adds the whole `diagnostic`.
+`scripts/diagnostics.mjs` lists them and symbolicates a report's stack with the
+build's dSYMs (found by UUID through Spotlight, e.g. in Xcode's Archives).
+
 ### `GET /api/health`
 
 `{ "ok": true, "uptime": 123.4, "articles": 812, "sources": { "ok": 27, "failing": 1 }, "updatedAt": "…" }`

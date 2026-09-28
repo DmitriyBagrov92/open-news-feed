@@ -49,6 +49,15 @@ xcodebuild archive -project Meridian.xcodeproj -scheme Meridian -configuration R
   -skipPackagePluginValidation -skipMacroValidation \
   DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" CURRENT_PROJECT_VERSION="$BUILD" CODE_SIGNING_ALLOWED=NO -quiet
 
+# Every archive stays in Xcode's Archives: Organizer lists it, and Spotlight indexes its dSYMs —
+# Xcode and scripts/diagnostics.mjs symbolicate this build's crash reports with them for good.
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$ARCHIVE/Info.plist")"
+KEPT="$HOME/Library/Developer/Xcode/Archives/$(date +%F)/Meridian $VERSION ($BUILD).xcarchive"
+mkdir -p "$(dirname "$KEPT")"
+rm -rf "$KEPT"
+ditto "$ARCHIVE" "$KEPT"
+echo "Archive kept at $KEPT"
+
 DESTINATION=export
 [ "$UPLOAD" = 1 ] && DESTINATION=upload
 cat > "$IOS/build/ExportOptions.plist" <<PLIST

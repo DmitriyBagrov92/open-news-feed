@@ -5,7 +5,10 @@
   What reaches the server (meridi.info) and why:
   - comments the reader posts (Other User Content) and the random anonymous ID that signs them,
     votes and reports (User ID) — to show, count and moderate them;
-  - votes and reports themselves (Product Interaction) — the story counters and moderation.
+  - votes and reports themselves (Product Interaction) — the story counters and moderation;
+  - crash, hang, CPU / disk and launch reports iOS hands the app through MetricKit (Crash Data,
+    Performance Data) — only where the owner shares analytics with app developers; no identifier
+    goes with them — to find and fix the app's own failures.
   None of it is linked to the reader's identity: the ID is random, kept in the Keychain, and can be
   reset in Settings. Preferences, saved stories and the taste profile never leave the device.
   Keep this in step with the App Store Connect privacy answers (ios/AppStore.md).
@@ -45,6 +48,30 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeCrashData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePerformanceData</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

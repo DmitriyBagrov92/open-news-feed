@@ -104,6 +104,21 @@ Generated data (commit the outputs; the gate fails on drift):
   - system notifications (GameController) reach view state through `.receive(on: DispatchQueue.main)`;
     UIKit's column API only on column-style split views, only on an iPad (not an iPad app on a Mac).
 
+## Crash and performance reports (MetricKit)
+
+`MetricKitReporter` (AppFeature, started in `MeridianApp.init` — not in `-UITestMode`) subscribes to
+Apple's MetricKit: at the next launch iOS hands the app the crash, hang, CPU / disk-write and slow-launch
+diagnostics of earlier runs, only on devices whose owner shares analytics with app developers. Each goes
+through `DiagnosticReport.envelope` into `DiagnosticsOutbox` (Networking: files under Application
+Support, oldest first, 30 at most; kept on offline / 5xx / 404 / 429, dropped on other 4xx) and on to
+`POST /api/diagnostics` (lib/diagnostics.js; no identifier; 90 days). Read them with
+`node scripts/diagnostics.mjs list [kind]` and `show <id>` (repo root; ADMIN_TOKEN from the env or the
+login keychain): frames of the app and its frameworks are symbolicated by `atos` with the build's dSYM,
+found by UUID through Spotlight — `scripts/archive.sh` keeps every archive in
+`~/Library/Developer/Xcode/Archives` (build 115's is there too). Apple's own channel still works on top:
+Xcode › Organizer › Crashes for TestFlight / App Store users who share (symbols go up with each upload).
+On a device, Xcode › Debug › Simulate MetricKit Payloads exercises the path end to end.
+
 ## UI tests (XCUITest) and the launch contract
 
 `Tests/Shared/LaunchContract.swift` is compiled into TestSupport and the UI-test bundles. The app

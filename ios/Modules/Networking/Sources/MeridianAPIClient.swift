@@ -23,6 +23,8 @@ public struct MeridianAPIClient: Sendable {
     public var reactions: @Sendable (_ articleIDs: [String]) async throws -> [String: Reactions]
     public var translate: @Sendable (_ texts: [String], _ target: String, _ source: String) async throws -> TranslateResponse
     public var summarize: @Sendable (_ request: SummarizeRequest) async throws -> SummarizeResponse
+    /// A crash or performance report (`DiagnosticReport.envelope`) — sent without the author id.
+    public var sendDiagnostic: @Sendable (_ report: Data) async throws -> Void
 }
 
 extension MeridianAPIClient: DependencyKey {
@@ -95,6 +97,9 @@ public extension MeridianAPIClient {
             },
             summarize: { request in
                 try await transport.post("/api/summarize", request, author: .none)
+            },
+            sendDiagnostic: { report in
+                let _: DiagnosticReceipt = try await transport.post("/api/diagnostics", json: report, author: .none)
             }
         )
     }
@@ -111,6 +116,11 @@ public extension URLSession {
         configuration.waitsForConnectivity = false
         return URLSession(configuration: configuration)
     }()
+}
+
+/// `201 { id }` of `POST /api/diagnostics`.
+struct DiagnosticReceipt: Decodable {
+    let id: String
 }
 
 /// Whether a request carries the anonymous `X-Author-Id` (web rule: reads never mint an id).
@@ -173,6 +183,15 @@ struct Transport: Sendable {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(body)
+        return try await send(request, author: author)
+    }
+
+    /// A body that is JSON already (a MetricKit report).
+    func post<T: Decodable>(_ path: String, json: Data, author: AuthorHeader) async throws -> T {
+        var request = URLRequest(url: try url(path, []))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = json
         return try await send(request, author: author)
     }
 

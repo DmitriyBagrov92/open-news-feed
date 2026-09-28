@@ -180,6 +180,7 @@ targets:
       - target: Persistence
       - package: Dependencies
         product: Dependencies
+      - sdk: MetricKit.framework
 
   TestSupport:
     # Test doubles + the launch contract. Linked by test targets and only by the app's #if DEBUG
