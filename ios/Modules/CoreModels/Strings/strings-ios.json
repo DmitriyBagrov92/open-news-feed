@@ -46,5 +46,9 @@
   "ios.rules.full": "Read the full rules",
   "ios.rules.agree": "Agree and continue",
   "ios.lang.unavailable": "Translation is unavailable right now. Try again later.",
-  "ios.story.readAtSource": "Read the full story at {source}"
+  "ios.story.readAtSource": "Read the full story at {source}",
+  "ios.comments.hide": "Hide this comment",
+  "ios.comments.hidden": "Comment hidden",
+  "ios.rules.contact": "To report abuse or reach us: {email}",
+  "ios.settings.reportAbuse": "Report abuse · contact"
 }

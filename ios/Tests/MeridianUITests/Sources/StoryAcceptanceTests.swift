@@ -98,6 +98,8 @@ final class StoryAcceptanceTests: AcceptanceTestCase {
         XCTAssertTrue(eventually("isHittable == true", title(app, hero)), "← goes back, like the web")
         // settled on the first story (a key during the page animation starts from where it is then)
         XCTAssertTrue(eventually("isEnabled == false", app.buttons["story-prev"]))
+        // iPadOS 27 settles the keyboard focus a moment after the page: a key at once can go astray
+        Thread.sleep(forTimeInterval: 0.5)
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(eventually("isHittable == true", title(app, row)), "→ goes forward")
     }

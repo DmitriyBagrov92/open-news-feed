@@ -17,4 +17,8 @@ public enum MeridianLinks {
     public static var terms: URL { site.appendingPathComponent("terms") }
     public static var privacy: URL { site.appendingPathComponent("privacy") }
     public static var support: URL { site.appendingPathComponent("support") }
+    /// Where readers report abuse and reach the developer (the server's SUPPORT_EMAIL; App Store
+    /// Guideline 1.2 wants it in the app itself).
+    public static let supportEmail = "dmytrobahrov@gmail.com"
+    public static var supportMail: URL? { URL(string: "mailto:\(supportEmail)?subject=Meridian%20report") }
 }

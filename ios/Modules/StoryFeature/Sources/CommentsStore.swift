@@ -139,7 +139,8 @@ public final class CommentsStore {
     }
 
     private func isHidden(_ comment: CoreModels.Comment) -> Bool {
-        reported.ids.contains(comment.id) || preferences?.value.isBlocked(comment.authorKey) == true
+        reported.ids.contains(comment.id) || preferences?.value.hiddenComments.contains(comment.id) == true
+            || preferences?.value.isBlocked(comment.authorKey) == true
     }
 
     /// The total also drives the 💬 count on the story's cards (web `onCountChange`).
@@ -208,11 +209,21 @@ public final class CommentsStore {
 
     // MARK: Moderation
 
+    /// Gone from this reader's view at once, on this device for good — no network needed.
+    public func hide(_ comment: CoreModels.Comment) {
+        reported.insert(comment.id)
+        preferences?.value.hideComment(comment.id)
+        drop { $0.id == comment.id }
+        toasts?.show(L10n.t("ios.comments.hidden"))
+    }
+
+    /// The comment leaves the reader's view at once (before the server answers), then the report goes.
     public func report(_ comment: CoreModels.Comment, reason: ReportReason) async {
+        reported.insert(comment.id)
+        preferences?.value.hideComment(comment.id)
+        drop { $0.id == comment.id }
         do {
             _ = try await api.reportComment(comment.id, reason)
-            reported.insert(comment.id)
-            drop { $0.id == comment.id }
             toasts?.show(L10n.t("comments.reported"))
         } catch {
             toasts?.show(L10n.t("comments.actionFailed"))

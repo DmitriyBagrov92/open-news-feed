@@ -48,6 +48,14 @@ final class SettingsAcceptanceTests: AcceptanceTestCase {
         XCTAssertTrue(app.staticTexts["blocked-none"].waitForExistence(timeout: 5))
     }
 
+    func testTheAppSaysWhereToReportAbuse() {
+        let app = openSettings()
+        let contact = app.buttons["settings-report-abuse"]
+        for _ in 0..<4 where !contact.isHittable { app.swipeUp() }
+        XCTAssertTrue(contact.exists)
+        XCTAssertTrue(contact.label.contains("dmytrobahrov@gmail.com"), contact.label)
+    }
+
     func testANewAnonymousIdentityIsConfirmedFirst() {
         let app = openSettings()
         let reset = app.buttons["settings-reset-identity"]

@@ -4,7 +4,7 @@
 #
 #   ios/scripts/test.sh [unit|integration|contract|acceptance|all]    (default: all)
 #
-# Destinations: IPHONE_DEST / IPAD_DEST on the oldest runtime at hand (iOS 26.4; the app supports
+# Destinations: IPHONE_DEST / IPAD_DEST on the oldest runtime at hand (iOS 26.4.1; the app supports
 # 26.0 and later) for every scheme, and IPHONE_LATEST_DEST / IPAD_LATEST_DEST (iOS 27.0, what App
 # Review runs) for the acceptance suite once more.
 set -euo pipefail
@@ -13,8 +13,8 @@ set -euo pipefail
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode_27.app/Contents/Developer}"
 IOS="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$IOS/.." && pwd)"
-IPHONE="${IPHONE_DEST:-platform=iOS Simulator,name=iPhone 17,OS=26.4}"
-IPAD="${IPAD_DEST:-platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=26.4}"
+IPHONE="${IPHONE_DEST:-platform=iOS Simulator,name=iPhone 17,OS=26.4.1}"
+IPAD="${IPAD_DEST:-platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=26.4.1}"
 IPHONE_LATEST="${IPHONE_LATEST_DEST:-platform=iOS Simulator,name=iPhone 17,OS=27.0}"
 IPAD_LATEST="${IPAD_LATEST_DEST:-platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0}"
 DERIVED="$IOS/build/DerivedData"

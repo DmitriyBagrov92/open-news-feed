@@ -153,6 +153,12 @@ public struct SettingsView: View {
             .accessibilityIdentifier("settings-blocked")
             Button(L10n.t("settings.rules")) { open(MeridianLinks.terms) }
                 .accessibilityIdentifier("settings-rules")
+            Button {
+                if let mail = MeridianLinks.supportMail { openURL(mail) } // Mail, not the in-app browser
+            } label: {
+                LabeledContent(L10n.t("ios.settings.reportAbuse"), value: MeridianLinks.supportEmail)
+            }
+            .accessibilityIdentifier("settings-report-abuse")
             Button(L10n.t("ios.settings.resetIdentity"), role: .destructive) { confirmsReset = true }
                 .accessibilityIdentifier("settings-reset-identity")
         } header: {

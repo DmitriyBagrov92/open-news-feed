@@ -24,3 +24,22 @@ struct SafetyTests {
         #expect(comment.authorKey == "")
     }
 }
+
+@Suite("Hidden comments (Guideline 1.2: a reader removes a post from their view at once)")
+struct HiddenCommentsTests {
+    @Test("once each, newest last, the latest 1000 kept; tolerant decoding")
+    func hide() throws {
+        var prefs = Preferences()
+        prefs.hideComment("a")
+        prefs.hideComment("a")
+        prefs.hideComment("")
+        #expect(prefs.hiddenComments == ["a"])
+        for i in 0..<1005 { prefs.hideComment("c\(i)") }
+        #expect(prefs.hiddenComments.count == 1000)
+        #expect(prefs.hiddenComments.last == "c1004")
+        let decoded = try JSONDecoder().decode(Preferences.self, from: Data(#"{"hiddenComments":["x","",7]}"#.utf8))
+        #expect(decoded.hiddenComments.isEmpty, "a corrupt list falls back to none")
+        let kept = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(prefs))
+        #expect(kept.hiddenComments == prefs.hiddenComments)
+    }
+}

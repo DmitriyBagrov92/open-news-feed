@@ -204,7 +204,7 @@ struct CommentRow: View {
     }
 }
 
-/// Delete for your own comment; Report (with a reason) and Block for everyone else's.
+/// Delete for your own comment; Hide, Report (with a reason) and Block for everyone else's.
 struct CommentMenu: View {
     let comment: CoreModels.Comment
     let store: CommentsStore
@@ -215,6 +215,9 @@ struct CommentMenu: View {
                 Task { await store.delete(comment) }
             }
         } else {
+            Button(L10n.t("ios.comments.hide"), systemImage: "eye.slash") {
+                store.hide(comment)
+            }
             Menu(L10n.t("comments.report"), systemImage: "flag") {
                 ForEach(ReportReason.allCases) { reason in
                     Button(reason.label) {
@@ -357,6 +360,10 @@ struct CommunityRules: View {
                 }
                 .font(.subheadline)
                 Text(L10n.t("ios.rules.moderation")).font(.subheadline).foregroundStyle(.secondary)
+                Text(L10n.t("ios.rules.contact", ["email": MeridianLinks.supportEmail]))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("rules-contact")
                 Button(L10n.t("ios.rules.full")) { openURL(MeridianLinks.terms) }
                     .font(.subheadline)
             }

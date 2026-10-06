@@ -74,6 +74,14 @@ final class CommentsAcceptanceTests: AcceptanceTestCase {
         XCTAssertTrue(eventually("exists == false", comment(page, theirs)))
     }
 
+    func testHidingTakesACommentOutAtOnce() {
+        let (app, page) = openConversation()
+        menu(page, theirs).tap()
+        app.buttons["Hide this comment"].firstMatch.tap()
+        XCTAssertTrue(toast(app, "Comment hidden").waitForExistence(timeout: 3))
+        XCTAssertTrue(eventually("exists == false", comment(page, theirs)))
+    }
+
     func testBlockingHidesTheCommenter() {
         let (app, page) = openConversation()
         menu(page, other).tap()

@@ -30,7 +30,7 @@ settings:
     GENERATE_INFOPLIST_FILE: "YES"   # frameworks/test bundles; the app overrides with App/Info.plist
     LOCALIZATION_PREFERS_STRING_CATALOGS: "YES"
     SWIFT_EMIT_LOC_STRINGS: "YES"
-    MARKETING_VERSION: "1.0.1"
+    MARKETING_VERSION: "1.0.2"
     CURRENT_PROJECT_VERSION: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: "YES"
   configs:

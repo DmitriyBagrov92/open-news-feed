@@ -26,6 +26,9 @@ public struct Preferences: Sendable, Hashable, Codable {
     public var taste = TasteProfile()
     /// Commenters whose comments this device hides (web `blockedAuthors`), oldest first.
     public var blockedAuthors: [BlockedAuthor] = []
+    /// Comments this reader hid or reported: gone from their view at once and for good (Guideline 1.2),
+    /// newest last, the latest 1000 kept.
+    public var hiddenComments: [String] = []
     /// The community rules were accepted before the first comment (iOS: App Store Guideline 1.2).
     public var commentRulesAccepted = false
 
@@ -35,7 +38,7 @@ public struct Preferences: Sendable, Hashable, Codable {
 
     private enum CodingKeys: String, CodingKey {
         case theme, targetLang, autoTranslate, hiddenSources, category, gridSize, forecast, lastTab, taste
-        case blockedAuthors, commentRulesAccepted
+        case blockedAuthors, hiddenComments, commentRulesAccepted
     }
 
     public func isBlocked(_ authorKey: String) -> Bool {
@@ -46,6 +49,11 @@ public struct Preferences: Sendable, Hashable, Codable {
     public mutating func block(_ authorKey: String, name: String) {
         guard AuthorKey.isValid(authorKey), !isBlocked(authorKey) else { return }
         blockedAuthors = BlockedAuthor.sanitized(blockedAuthors + [BlockedAuthor(key: authorKey, name: name)])
+    }
+
+    public mutating func hideComment(_ id: String) {
+        guard !id.isEmpty, !hiddenComments.contains(id) else { return }
+        hiddenComments = Array((hiddenComments + [id]).suffix(1000))
     }
 
     public mutating func unblock(_ authorKey: String) {
@@ -68,6 +76,8 @@ public struct Preferences: Sendable, Hashable, Codable {
         taste = ((try? c.decodeIfPresent(TasteProfile.self, forKey: .taste)) ?? nil)?.sanitized() ?? defaults.taste
         let blocked = ((try? c.decodeIfPresent(Lossy<BlockedAuthor>.self, forKey: .blockedAuthors)) ?? nil)?.elements ?? []
         blockedAuthors = BlockedAuthor.sanitized(blocked)
+        let hidden = (try? c.decodeIfPresent([String].self, forKey: .hiddenComments)) ?? nil
+        hiddenComments = Array((hidden ?? []).filter { !$0.isEmpty }.suffix(1000))
         commentRulesAccepted = (try? c.decodeIfPresent(Bool.self, forKey: .commentRulesAccepted)) ?? false
     }
 }

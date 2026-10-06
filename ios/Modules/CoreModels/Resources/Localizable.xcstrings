@@ -1464,6 +1464,28 @@
         }
       }
     },
+    "ios.comments.hidden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment hidden"
+          }
+        }
+      }
+    },
+    "ios.comments.hide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide this comment"
+          }
+        }
+      }
+    },
     "ios.comments.open" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1504,6 +1526,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agree and continue"
+          }
+        }
+      }
+    },
+    "ios.rules.contact" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To report abuse or reach us: {email}"
           }
         }
       }
@@ -1669,6 +1702,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Language"
+          }
+        }
+      }
+    },
+    "ios.settings.reportAbuse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report abuse · contact"
           }
         }
       }

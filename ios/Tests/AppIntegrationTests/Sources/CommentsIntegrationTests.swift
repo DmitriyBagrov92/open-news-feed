@@ -30,10 +30,10 @@ struct CommentsIntegrationTests {
         }
     }
 
-    private func world(_ body: (World) async throws -> Void) async throws {
+    private func world(api: ((MeridianAPIClient) -> MeridianAPIClient)? = nil, _ body: (World) async throws -> Void) async throws {
         let server = try FixtureServer(directory: Fixtures.root)
         try await withDependencies {
-            $0.meridianAPI = server.client
+            $0.meridianAPI = api?(server.client) ?? server.client
             $0.date = .constant(server.capturedAt.date)
             $0.library = .swiftData(inMemory: true)
             $0.preferences = .inMemory()
@@ -129,6 +129,39 @@ struct CommentsIntegrationTests {
             await reopened.loadIfNeeded()
             #expect(!reopened.comments.contains { $0.id == target.id })
             #expect(reopened.comments.count == 2)
+        }
+    }
+
+    @Test("hide: the comment leaves the reader's view at once, with no network, and stays gone")
+    func hide() async throws {
+        try await world { world in
+            let store = world.comments()
+            await store.loadIfNeeded()
+            let target = try #require(store.comments.first { !$0.mine })
+            store.hide(target)
+            #expect(!store.comments.contains { $0.id == target.id })
+            #expect(world.preferences.value.hiddenComments == [target.id])
+            #expect(world.toasts.toasts.map(\.text) == ["Comment hidden"])
+            let reopened = CommentsStore(article: world.article, preferences: world.preferences, toasts: world.toasts,
+                                         states: world.states, reported: ReportedComments())
+            await reopened.loadIfNeeded()
+            #expect(!reopened.comments.contains { $0.id == target.id }, "remembered past the session")
+        }
+    }
+
+    @Test("a report hides the comment before the server answers — also when it fails")
+    func reportOffline() async throws {
+        try await world(api: { client in
+            var failing = client
+            failing.reportComment = { _, _ in throw URLError(.notConnectedToInternet) }
+            return failing
+        }) { world in
+            let store = world.comments()
+            await store.loadIfNeeded()
+            let target = try #require(store.comments.first { !$0.mine })
+            await store.report(target, reason: .abuse)
+            #expect(!store.comments.contains { $0.id == target.id })
+            #expect(world.preferences.value.hiddenComments == [target.id])
         }
     }
 
