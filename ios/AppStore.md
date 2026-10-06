@@ -61,6 +61,16 @@ rejection and ask for a crash log if it happens again; the owner published App P
 same review submission sent back (`resolved: true` on the rejected item, then `submitted: true`) —
 **Waiting for Review since 2026-09-28 12:52 UTC**. Release stays manual.
 
+## 1.0.1 rejected under Guideline 1.2 → 1.0.2 (2026-10-06)
+
+App Review (2026-10-06, iPad Air 11" (M3), 1.0.1 (120)) wanted all of Guideline 1.2's precautions for
+anonymous posting. Added: age rating **18+** (`ageRatingOverrideV2 = EIGHTEEN_PLUS` on the app info's
+age rating declaration), "Hide this comment" (at once, offline, for good), a report that hides at once,
+and the support address in the app (Settings › Comments › Report abuse · contact, and the rules sheet).
+The version record renamed 1.0.1 → 1.0.2, build **123** attached; the review notes open with an English
+answer that cites the submission and maps the eight precautions to the app; the same submission sent
+back — **Waiting for Review since 2026-10-06 13:24 UTC**.
+
 ## Creative assets and iPhone Duo (2026-10-06)
 
 App Store Connect's "New Ways to Market Apps": a **product page header** (21:9, 3840 × 1646) and a
