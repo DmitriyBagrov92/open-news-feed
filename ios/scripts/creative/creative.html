@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- The App Store creative asset (product page header 21:9, search results 3:2): one idea — the
+     newest news, sorted — over the app's own App Store captures. Rendered by
+     scripts/creative-assets.sh at the exact pixel size; `?layout=header|search`. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --ink: #f5f3ff; --muted: rgba(237, 233, 254, 0.78); }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; }
+  body {
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(60% 90% at 78% 30%, rgba(129, 140, 248, 0.55), transparent 70%),
+      radial-gradient(50% 70% at 12% 95%, rgba(236, 72, 153, 0.28), transparent 70%),
+      linear-gradient(135deg, #1e1b4b 0%, #312e81 45%, #3b0764 100%);
+    position: relative;
+  }
+  .brand { position: absolute; display: flex; flex-direction: column; gap: calc(var(--u) * 1.6); }
+  .title { display: flex; align-items: center; gap: calc(var(--u) * 2); }
+  .icon { width: calc(var(--u) * 9); height: calc(var(--u) * 9); border-radius: 22.5%; box-shadow: 0 calc(var(--u) * 0.8) calc(var(--u) * 3) rgba(0, 0, 0, 0.35); }
+  .name { font-size: calc(var(--u) * 7.2); font-weight: 800; letter-spacing: -0.02em; }
+  .line { font-size: calc(var(--u) * 4.6); font-weight: 700; letter-spacing: -0.015em; line-height: 1.08; text-wrap: balance; }
+  .sub { font-size: calc(var(--u) * 2.2); font-weight: 500; color: var(--muted); letter-spacing: 0.01em; }
+  .shot { position: absolute; display: block; border-radius: calc(var(--u) * 2.2);
+          box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 6) rgba(10, 6, 40, 0.55), 0 0 0 calc(var(--u) * 0.25) rgba(255, 255, 255, 0.18); }
+  .phone { border-radius: calc(var(--u) * 4.2); }
+
+  /* 21:9 header: words on the left third, the captures to the right */
+  body.header { --u: 1vh; }
+  body.header .brand { left: 7%; top: 50%; transform: translateY(-50%); width: 36%; }
+  body.header .ipad { height: 82vh; right: 4%; top: 9vh; }
+  body.header .phone { height: 92vh; right: 36%; top: 12vh; }
+
+  /* 3:2 search result: the words on top, the captures below */
+  body.search { --u: 0.82vh; }
+  body.search .brand { left: 6%; top: 7%; width: 88%; }
+  body.search .line { font-size: calc(var(--u) * 6.4); }
+  body.search .ipad { height: 64vh; right: 5%; top: 32vh; }
+  body.search .phone { height: 74vh; left: 9%; top: 30vh; }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <div class="title"><img class="icon" src="../../App/Resources/Assets.xcassets/AppIcon.appiconset/icon-light.png" alt=""><span class="name">Meridian</span></div>
+    <div class="line">The world, sorted by freshness.</div>
+    <div class="sub">Dozens of verified sources · newest first · every side of the story</div>
+  </div>
+  <img class="shot ipad" src="../../screenshots/appstore/ipad/01-today.png" alt="">
+  <img class="shot phone" src="../../screenshots/appstore/iphone/01-today.png" alt="">
+  <script>
+    document.body.className = new URLSearchParams(location.search).get('layout') || 'header';
+  </script>
+</body>
+</html>

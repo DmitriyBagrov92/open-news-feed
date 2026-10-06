@@ -61,6 +61,19 @@ rejection and ask for a crash log if it happens again; the owner published App P
 same review submission sent back (`resolved: true` on the rejected item, then `submitted: true`) —
 **Waiting for Review since 2026-09-28 12:52 UTC**. Release stays manual.
 
+## Creative assets and iPhone Duo (2026-10-06)
+
+App Store Connect's "New Ways to Market Apps": a **product page header** (21:9, 3840 × 1646) and a
+**search results asset** (3:2, up to 3840 × 2560), JPEG/PNG without alpha, uploaded in App Store
+Connect › Manage your App Store assets — the web only: the API (OpenAPI 4.5) has no endpoint for them.
+`scripts/creative-assets.sh` renders both from `scripts/creative/creative.html` (headless Chrome) over
+the App Store captures into `screenshots/appstore/creative/` — one idea, "The world, sorted by
+freshness", with Today on iPhone and iPad (Apple: one clear idea; show the interface in search).
+**iPhone Duo** screenshots (outer 1398 × 2034, inner 2007 × 2853) are optional — without them the
+6.9" set is scaled — and cannot be captured yet: Xcode 27.0 has no iPhone Duo simulator and the API's
+`ScreenshotDisplayType` no Duo case. Add a Duo destination to `appstore-screenshots.sh` once Xcode
+ships the simulator.
+
 ## Decisions to take before review
 
 - **Full article text (Guideline 5.2) — decided (b), 2026-09-27:** the App Store build shows the
