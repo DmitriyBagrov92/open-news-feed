@@ -76,7 +76,8 @@ back — **Waiting for Review since 2026-10-06 13:24 UTC**.
 1.0.2 is on the App Store since 2026-10-16. **1.0.3** adapts the app to iPhone Duo (ios/CLAUDE.md "iPhone
 Duo") and is built with Xcode 27.2. A new version record (1.0.2 was
 released), build **125** attached; description, screenshots and review notes carried over from 1.0.2;
-submission edce3c20 — **Waiting for Review since 2026-12-23 12:18 UTC**. Release is **automatic** after approval
+submission 90e586bc — **Waiting for Review since 2026-12-23 14:44 UTC** (edce3c20, sent at 12:18, was
+withdrawn to add the iPhone Duo screenshots: they are locked while a version waits for review). Release is **automatic** after approval
 (`releaseType` AFTER_APPROVAL, the owner's choice). What's New:
 
 ```
@@ -93,7 +94,10 @@ Connect › Manage your App Store assets — the web only: the API (OpenAPI 4.5)
 the App Store captures into `screenshots/appstore/creative/` — one idea, "The world, sorted by
 freshness", with Today on iPhone and iPad (Apple: one clear idea; show the interface in search).
 **iPhone Duo** screenshots (outer 1398 × 2034, inner 2007 × 2853) are optional — without them the
-6.9" set is scaled. Xcode 27.2 has the simulator; `appstore-screenshots.sh` has no Duo destination yet.
+6.9" set is scaled. 1.0.3 has ten (2026-12-23): one set of at most 10 holds both displays, uploaded on the
+version page (App Previews and Screenshots › iPhone Duo) — the API (4.6.1) still has no Duo display type.
+They were captured by hand on the newsroom with `duoctl` and `simctl io screenshot --display=1|3`, which give
+the exact sizes; `appstore-screenshots.sh` has no Duo destination yet.
 
 ## Decisions to take before review
 
