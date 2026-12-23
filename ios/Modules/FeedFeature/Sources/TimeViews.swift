@@ -81,6 +81,7 @@ public struct TimeChip: View {
     private let store: FeedStore
     @Environment(\.clockNow) private var now
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    @Environment(\.hasVerticalBars) private var hasVerticalBars
     @State private var dragFraction: Double?
 
     public init(store: FeedStore) {
@@ -92,35 +93,23 @@ public struct TimeChip: View {
             let topTime = store.items.first { $0.id == store.topVisibleID }?.article.publishedAt.milliseconds ?? scale.newest
             let label = dragFraction.map { scale.label(forTime: scale.newest - Int64(Double(scale.range) * $0), now: now) }
                 ?? scale.label(forTime: topTime, now: now)
-            HStack(spacing: 10) {
-                Image(systemName: "clock")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Text(label)
-                    .captionVoice(.primary)
-                    .lineLimit(1)
-                    .accessibilityIdentifier("time-chip-label")
-                if placement != .inline {
-                    DensityStrip(buckets: scale.buckets().reversed(), cursor: dragFraction ?? scale.fraction(of: topTime))
-                        .frame(height: 18)
-                        .overlay {
-                            GeometryReader { geometry in
-                                Color.clear
-                                    .contentShape(Rectangle())
-                                    .gesture(
-                                        DragGesture(minimumDistance: 0)
-                                            .onChanged { value in dragFraction = min(1, max(0, value.location.x / geometry.size.width)) }
-                                            .onEnded { value in
-                                                let fraction = min(1, max(0, value.location.x / geometry.size.width))
-                                                dragFraction = nil
-                                                Task { await store.seek(to: fraction) }
-                                            }
-                                    )
-                            }
-                        }
+            Group {
+                if hasVerticalBars {
+                    // a closed iPhone Duo leaves the accessory about 90 pt: the time counts, not the strip
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { clockIcon; timeLabel(label); strip(scale, topTime: topTime).frame(width: 120) }
+                        HStack(spacing: 6) { clockIcon; timeLabel(label) }
+                        timeLabel(label)
+                    }
+                } else {
+                    HStack(spacing: 10) {
+                        clockIcon
+                        timeLabel(label)
+                        if placement != .inline { strip(scale, topTime: topTime) }
+                    }
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, hasVerticalBars ? 10 : 16)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("time-chip")
         } else {
@@ -130,6 +119,39 @@ public struct TimeChip: View {
             }
             .padding(.horizontal, 16)
         }
+    }
+
+    private var clockIcon: some View {
+        Image(systemName: "clock")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(.secondary)
+    }
+
+    private func timeLabel(_ label: String) -> some View {
+        Text(label)
+            .captionVoice(.primary)
+            .lineLimit(1)
+            .accessibilityIdentifier("time-chip-label")
+    }
+
+    private func strip(_ scale: Timescale, topTime: Int64) -> some View {
+        DensityStrip(buckets: scale.buckets().reversed(), cursor: dragFraction ?? scale.fraction(of: topTime))
+            .frame(height: 18)
+            .overlay {
+                GeometryReader { geometry in
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .gesture(
+                            DragGesture(minimumDistance: 0)
+                                .onChanged { value in dragFraction = min(1, max(0, value.location.x / geometry.size.width)) }
+                                .onEnded { value in
+                                    let fraction = min(1, max(0, value.location.x / geometry.size.width))
+                                    dragFraction = nil
+                                    Task { await store.seek(to: fraction) }
+                                }
+                        )
+                }
+            }
     }
 }
 

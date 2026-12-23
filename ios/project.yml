@@ -14,6 +14,9 @@ packages:
   Dependencies:
     url: https://github.com/pointfreeco/swift-dependencies
     exactVersion: "1.17.1"
+  Clocks:                            # TestClock in the router tests; Dependencies brings it anyway
+    url: https://github.com/pointfreeco/swift-clocks
+    exactVersion: "1.1.2"
   Collections:
     url: https://github.com/apple/swift-collections
     exactVersion: "1.7.1"
@@ -30,7 +33,7 @@ settings:
     GENERATE_INFOPLIST_FILE: "YES"   # frameworks/test bundles; the app overrides with App/Info.plist
     LOCALIZATION_PREFERS_STRING_CATALOGS: "YES"
     SWIFT_EMIT_LOC_STRINGS: "YES"
-    MARKETING_VERSION: "1.0.2"
+    MARKETING_VERSION: "1.0.3"
     CURRENT_PROJECT_VERSION: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: "YES"
   configs:
@@ -304,6 +307,7 @@ targets:
     dependencies:
       - target: ArticleKit
       - target: CoreModels
+      - target: DesignSystem
       - target: TestSupport
 
   StoryFeatureTests:
@@ -327,6 +331,10 @@ targets:
       - target: ArticleKit
       - target: CoreModels
       - target: TestSupport
+      - package: Dependencies
+        product: Dependencies
+      - package: Clocks
+        product: Clocks
 
   # ── integration tests ───────────────────────────────────────────────────────
   AppIntegrationTests:

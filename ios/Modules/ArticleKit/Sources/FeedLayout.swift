@@ -96,7 +96,10 @@ public enum FeedLayout {
     /// two columns and 3 (hero) or 2 (wide) row heights; the next rows fill the columns beside it
     /// top to bottom — reaching past a later poster when needed, so no gap opens — and the rest
     /// continue in rows. Posters keep their relative order.
-    public static func blocks(_ items: [FeedItem], columns: Int) -> [FeedBlock] {
+    ///
+    /// `posterSpan: 1` keeps a poster in the first column (two columns either side of a fold: nothing
+    /// may lie across it).
+    public static func blocks(_ items: [FeedItem], columns: Int, posterSpan: Int = 2) -> [FeedBlock] {
         guard columns > 1 else {
             return items.map { $0.variant.isPoster ? .poster($0, side: []) : .row([$0]) }
         }
@@ -116,7 +119,7 @@ public enum FeedLayout {
             }
             flush()
             let span = item.variant == .hero ? 3 : 2
-            let sideColumns = columns - 2
+            let sideColumns = max(0, columns - max(1, posterSpan))
             var side: [[FeedItem]] = Array(repeating: [], count: sideColumns)
             var taken = 0
             var index = 0

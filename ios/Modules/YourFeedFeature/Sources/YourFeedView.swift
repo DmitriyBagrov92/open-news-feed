@@ -33,8 +33,8 @@ public struct YourFeedView: View {
     private var recommended: some View {
         let items = FeedLayout.items(for: store.recommended, withHero: true)
         return GeometryReader { geometry in
-            let columns = FeedLayout.columns(forWidth: geometry.size.width, cardMin: sizing.cardMin)
-            let gutter: CGFloat = columns == 1 ? Tokens.Space.page : 24
+            let columns = FeedColumns(width: geometry.size.width, cardMin: sizing.cardMin, fold: geometry.verticalFold)
+            let gutter = columns.gutter
             ScrollView {
                 LazyVStack(spacing: 0) {
                     switch store.phase {
@@ -55,7 +55,7 @@ public struct YourFeedView: View {
                     case .recommended:
                         header.padding(.horizontal, gutter).padding(.bottom, 10)
                         ForEach(FeedLayout.blocks(items, columns: columns)) { block in
-                            FeedBlockView(block: block, columns: columns, width: geometry.size.width, gutter: gutter)
+                            FeedBlockView(block: block, columns: columns)
                                 .id(block.id)
                         }
                     case .idle, .loading, .onboarding:
@@ -99,33 +99,69 @@ struct OnboardingDeck: View {
 
     var body: some View {
         GeometryReader { geometry in
-            // the card takes what the title, the progress and the buttons leave (4:5 at most)
-            let width = min(geometry.size.width - 2 * Tokens.Space.page, 440)
-            let height = min(width * 1.25, max(300, geometry.size.height - 250))
-            ScrollView {
-                VStack(spacing: 18) {
-                    VStack(spacing: 6) {
-                        Text(L10n.t("onboard.title"))
-                            .heavyTitle(26, relativeTo: .title2)
-                            .multilineTextAlignment(.center)
-                        Text(L10n.t("onboard.hint"))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(.horizontal, Tokens.Space.page)
-                    progress
-                    stage(width: width, height: height)
-                    buttons
+            Group {
+                if let fold = geometry.verticalFold {
+                    spread(size: geometry.size, fold: fold)
+                } else {
+                    column(size: geometry.size)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 8)
-                .padding(.bottom, 28)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("onboard")
+    }
+
+    private func column(size: CGSize) -> some View {
+        // the card takes what the title, the progress and the buttons leave (4:5 at most)
+        let width = max(0, min(size.width - 2 * Tokens.Space.page, 440))
+        let height = min(width * 1.25, max(300, size.height - 250))
+        return ScrollView {
+            VStack(spacing: 18) {
+                title.padding(.horizontal, Tokens.Space.page)
+                progress
+                stage(width: width, height: height)
+                buttons
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 8)
+            .padding(.bottom, 28)
+        }
+    }
+
+    /// An open iPhone Duo: the card on one side of the fold, what to do with it on the other — no
+    /// button on the hinge.
+    private func spread(size: CGSize, fold: VerticalFold) -> some View {
+        let width = max(0, min(fold.lower - 2 * Tokens.Space.page, 440))
+        let height = min(width * 1.25, max(300, size.height - 44))
+        return ScrollView {
+            HStack(spacing: 0) {
+                stage(width: width, height: height)
+                    .frame(width: fold.lower)
+                VStack(spacing: 24) {
+                    title
+                    progress
+                    buttons
+                }
+                .padding(.horizontal, Tokens.Space.page)
+                .frame(width: max(0, size.width - fold.upper))
+                .padding(.leading, fold.upper - fold.lower)
+            }
+            .padding(.top, 8)
+            .padding(.bottom, 28)
+        }
+    }
+
+    private var title: some View {
+        VStack(spacing: 6) {
+            Text(L10n.t("onboard.title"))
+                .heavyTitle(26, relativeTo: .title2)
+                .multilineTextAlignment(.center)
+            Text(L10n.t("onboard.hint"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
     }
 
     private var progress: some View {

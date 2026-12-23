@@ -24,7 +24,9 @@ public enum StoryPresentation {
 public struct StoryPager: View {
     private let route: StoryRoute
     private let presentation: StoryPresentation
+    private let onPage: @MainActor (String) -> Void
     @State private var currentID: String?
+    @State private var position: ScrollPosition
     @State private var pool = StoryStorePool()
     /// ←/→ walk the stories (web: the modal owns the arrow keys while open). With a hardware
     /// keyboard the focus system takes arrows before key commands, so the pager keeps the focus and
@@ -38,10 +40,13 @@ public struct StoryPager: View {
     @EnvironmentStore private var toasts: ToastCenter
     @EnvironmentStore private var states: ArticleStateStore
 
-    public init(route: StoryRoute, presentation: StoryPresentation) {
+    /// - Parameter onPage: the reader paged to this story of the route's list.
+    public init(route: StoryRoute, presentation: StoryPresentation, onPage: @escaping @MainActor (String) -> Void = { _ in }) {
         self.route = route
         self.presentation = presentation
+        self.onPage = onPage
         _currentID = State(initialValue: route.articleID)
+        _position = State(initialValue: ScrollPosition(id: route.articleID))
     }
 
     private var current: Article {
@@ -63,22 +68,35 @@ public struct StoryPager: View {
         // inset their own content by the bars measured here
         GeometryReader { proxy in
             let insets = proxy.safeAreaInsets
+            let near = nearby
+            // the whole width, also under bars at the side (iPhone Duo, landscape)
+            let pageWidth = max(0, proxy.size.width + insets.leading + insets.trailing)
             ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
+                // not a LazyHStack: after a rotation it kept the old widths of pages off screen, and every
+                // page behind them rested beside its place
+                HStack(spacing: 0) {
                     ForEach(route.context) { article in
-                        StoryPage(store: store(for: article), isPane: presentation.isPane, insets: insets)
-                            .containerRelativeFrame(.horizontal)
+                        Color.clear
+                            .overlay {
+                                if near.contains(article.id) {
+                                    StoryPage(store: store(for: article), isPane: presentation.isPane, insets: insets)
+                                }
+                            }
+                            .frame(width: pageWidth)
                             .id(article.id)
                     }
                 }
                 .scrollTargetLayout()
             }
             .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $currentID)
+            .scrollPosition($position)
             .scrollIndicators(.hidden)
-            .ignoresSafeArea(edges: .vertical)
+            .ignoresSafeArea()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("story")
+            // the offset does not follow a new page width (unfolding, rotating, a resized window), and a pane
+            // that slides in can start on the first page: onto the current one
+            .task(id: pageWidth) { await alignPage() }
         }
         .ignoresSafeArea(edges: .vertical)
         .focusable(presentation.isPane && hasHardwareKeyboard)
@@ -97,6 +115,8 @@ public struct StoryPager: View {
         .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidDisconnect).receive(on: DispatchQueue.main)) { _ in
             hasHardwareKeyboard = GCKeyboard.coalesced != nil
         }
+        .onChange(of: position.viewID(type: String.self)) { _, id in if let id { currentID = id } }
+        .onChange(of: currentID) { _, id in if let id { onPage(id) } }
         .background(Color(.systemBackground))
         .toolbarTitleDisplayMode(.inline)
         .toolbar { toolbar }
@@ -110,10 +130,24 @@ public struct StoryPager: View {
         })
     }
 
+    /// The stories with a page: the current one and two to each side.
+    private var nearby: Set<String> {
+        let index = route.context.firstIndex { $0.id == current.id } ?? 0
+        return Set(route.context[max(0, index - 2) ..< min(route.context.count, index + 3)].map(\.id))
+    }
+
+    private func alignPage() async {
+        await Task.yield() // after this layout: until then the pages still have their old places
+        guard !Task.isCancelled, let id = currentID else { return }
+        position = ScrollPosition(idType: String.self) // the same position again would not scroll
+        position.scrollTo(id: id, anchor: .leading)
+    }
+
     @discardableResult
     private func go(_ step: Int) -> Bool {
         guard let next = adjacent(step) else { return false }
-        withAnimation(.snappy) { currentID = next.id }
+        currentID = next.id
+        withAnimation(.snappy) { position.scrollTo(id: next.id) }
         hasKeyboardFocus = true // a tap on ‹ › must not leave the keys with the button
         return true
     }
@@ -451,6 +485,8 @@ struct StoryPage: View {
                                 .frame(height: heroHeight(geometry.size.height))
                         }
                         StoryBody(store: store, isPane: isPane)
+                            .padding(.leading, insets.leading)
+                            .padding(.trailing, insets.trailing)
                             .padding(.top, hasPhoto ? (isPane ? -56 : -64) : insets.top + 12)
                     }
                     .frame(maxWidth: .infinity)
@@ -458,7 +494,8 @@ struct StoryPage: View {
                 .contentMargins(.bottom, insets.bottom + 16, for: .scrollContent)
                 .contentMargins(.top, insets.top, for: .scrollIndicators)
                 .contentMargins(.bottom, insets.bottom, for: .scrollIndicators)
-                .ignoresSafeArea(edges: .vertical)
+                .contentMargins(.trailing, insets.trailing, for: .scrollIndicators)
+                .ignoresSafeArea()
                 .onChange(of: store.commentsScrollRequest) {
                     withAnimation(.snappy) { proxy.scrollTo(Self.commentsAnchor, anchor: .top) }
                 }

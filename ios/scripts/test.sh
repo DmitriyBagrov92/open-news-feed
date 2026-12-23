@@ -8,9 +8,9 @@
 # 26.0 and later) for every scheme, and IPHONE_LATEST_DEST / IPAD_LATEST_DEST (iOS 27.0, what App
 # Review runs) for the acceptance suite once more.
 set -euo pipefail
-# The app's toolchain is Xcode 27 (iOS 27 SDK; the app runs on iOS 26.0 and later — ios/CLAUDE.md),
+# The app's toolchain is Xcode 27.2 (iOS 27.2 SDK, for iPhone Duo; the app runs on iOS 26.0 and later — ios/CLAUDE.md),
 # whatever xcode-select points at; export DEVELOPER_DIR to build with another one.
-export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode_27.app/Contents/Developer}"
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode_27_2.app/Contents/Developer}"
 IOS="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$IOS/.." && pwd)"
 IPHONE="${IPHONE_DEST:-platform=iOS Simulator,name=iPhone 17,OS=26.4.1}"

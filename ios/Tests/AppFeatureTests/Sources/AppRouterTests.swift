@@ -1,6 +1,8 @@
 import AppFeature
 import ArticleKit
+import Clocks
 import CoreModels
+import Dependencies
 import Foundation
 import Testing
 
@@ -38,6 +40,70 @@ struct AppRouterTests {
         router.adapt(regular: true)
         #expect(router.paths.isEmpty)
         #expect(router.panes[.today] == route)
+    }
+
+    @Test("folding and unfolding keep the story the reader paged to")
+    func paged() {
+        let router = AppRouter()
+        let list = ["a", "b", "c"].map { article($0) }
+        router.open(StoryRoute(article: list[0], context: list), on: .today, regular: false)
+        let opened = router.paths[.today]
+        router.paged(to: "c", on: .today)
+        #expect(router.paths[.today] == opened, "the same opening: nothing is pushed again")
+        router.adapt(regular: true)
+        #expect(router.panes[.today]?.articleID == "c")
+        router.paged(to: "b", on: .today)
+        router.paged(to: "unknown", on: .today)
+        router.adapt(regular: false)
+        #expect(router.paths[.today]?.map(\.articleID) == ["b"])
+    }
+
+    @Test("a pane the system hides for a moment keeps its story; one that stays hidden closes")
+    func hiddenPane() async {
+        let clock = TestClock()
+        let router = withDependencies { $0.continuousClock = clock } operation: { AppRouter() }
+        let a = article("a")
+        router.open(StoryRoute(article: a, context: [a]), on: .today, regular: true)
+
+        router.paneChanged(isShown: false, on: .today)
+        router.paneChanged(isShown: true, on: .today)
+        await clock.advance(by: .seconds(5))
+        #expect(router.panes[.today]?.articleID == "a", "an iPhone Duo unfolding")
+
+        router.paneChanged(isShown: false, on: .today)
+        router.adapt(regular: false)
+        await clock.advance(by: .seconds(5))
+        #expect(router.paths[.today]?.map(\.articleID) == ["a"], "a narrowed window pushes it")
+
+        router.adapt(regular: true)
+        router.paneChanged(isShown: false, on: .today)
+        await clock.advance(by: .seconds(5))
+        #expect(router.panes[.today] == nil)
+    }
+
+    @Test("the story moves between pane and stack once the window has settled")
+    func settling() async {
+        let clock = TestClock()
+        let router = withDependencies { $0.continuousClock = clock } operation: { AppRouter() }
+        let a = article("a")
+        router.open(StoryRoute(article: a, context: [a]), on: .today, regular: false)
+
+        router.windowChanged(isWide: true)
+        await clock.advance(by: .milliseconds(300))
+        #expect(router.panes[.today] == nil)
+        router.windowChanged(isWide: false)
+        await clock.advance(by: .seconds(2))
+        #expect(router.paths[.today]?.map(\.articleID) == ["a"], "folded again before it settled")
+
+        router.windowChanged(isWide: true)
+        await clock.advance(by: .seconds(1))
+        #expect(router.panes[.today]?.articleID == "a")
+        #expect(router.paths[.today] == nil)
+
+        router.windowChanged(isWide: false)
+        #expect(router.panes[.today]?.articleID == "a")
+        await clock.advance(by: .seconds(1))
+        #expect(router.paths[.today]?.map(\.articleID) == ["a"])
     }
 
     @Test("a route falls back to the story alone when the context lacks it")

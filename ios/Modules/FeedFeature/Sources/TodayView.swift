@@ -115,16 +115,18 @@ struct FeedList<Header: View>: View {
     @Environment(\.cardSizing) private var sizing
     @State private var position = ScrollPosition(idType: String.self)
     @State private var visibleBlocks: [String] = []
-
+    @Environment(\.hasVerticalBars) private var hasVerticalBars
+    /// Half an iPhone Duo (a story beside the feed) is too narrow for a rail next to the cards.
+    @State private var hasRoomForRail = true
 
     var body: some View {
         GeometryReader { geometry in
-            let columns = FeedLayout.columns(forWidth: geometry.size.width, cardMin: sizing.cardMin)
+            let columns = FeedColumns(width: geometry.size.width, cardMin: sizing.cardMin, fold: geometry.verticalFold)
             let blocks = FeedLayout.blocks(store.items, columns: columns)
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    header(columns)
-                    content(blocks: blocks, columns: columns, width: geometry.size.width)
+                    header(columns.count)
+                    content(blocks: blocks, columns: columns)
                 }
                 .scrollTargetLayout()
                 .padding(.bottom, 24)
@@ -165,7 +167,7 @@ struct FeedList<Header: View>: View {
         .environment(\.freshStoryIDs, store.fresh)
         .background { AmbientBackground(hues: store.hues) }
         .safeAreaInset(edge: .trailing, spacing: 0) {
-            if showsRail, let scale = store.timescale {
+            if showsRail, hasRoomForRail || !hasVerticalBars, let scale = store.timescale {
                 TimeRail(scale: scale, topID: store.topVisibleID, items: store.items) { fraction in
                     Task { await store.seek(to: fraction) }
                 }
@@ -174,16 +176,17 @@ struct FeedList<Header: View>: View {
                 .padding(.vertical, 20)
             }
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 700 } action: { hasRoomForRail = $0 }
     }
 
     @ViewBuilder
-    private func content(blocks: [FeedBlock], columns: Int, width: CGFloat) -> some View {
+    private func content(blocks: [FeedBlock], columns: FeedColumns) -> some View {
         switch store.phase {
         case .idle where store.isSearch && store.search == nil:
             EmptyView()
         case .idle,
              .loading where store.items.isEmpty:
-            ForEach(0..<6, id: \.self) { _ in SkeletonRow().padding(.horizontal, FeedMetrics.gutter(columns)) }
+            ForEach(0..<6, id: \.self) { _ in SkeletonRow().padding(.horizontal, columns.gutter) }
         case .failed(let offline) where store.items.isEmpty:
             ContentUnavailableView {
                 Label(L10n.t("feed.error"), systemImage: offline ? "wifi.slash" : "exclamationmark.triangle")
@@ -208,11 +211,11 @@ struct FeedList<Header: View>: View {
             }
         default:
             ForEach(blocks) { block in
-                FeedBlockView(block: block, columns: columns, width: width, gutter: FeedMetrics.gutter(columns))
+                FeedBlockView(block: block, columns: columns)
                     .id(block.id)
             }
             if store.isLoadingMore {
-                ForEach(0..<3, id: \.self) { _ in SkeletonRow().padding(.horizontal, FeedMetrics.gutter(columns)) }
+                ForEach(0..<3, id: \.self) { _ in SkeletonRow().padding(.horizontal, columns.gutter) }
             }
         }
     }
@@ -245,6 +248,7 @@ struct NewStoriesPill: View {
 struct CategoryChips: View {
     let selected: NewsCategory
     let select: (NewsCategory) -> Void
+    @Environment(\.hasVerticalBars) private var hasVerticalBars
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -259,7 +263,10 @@ struct CategoryChips: View {
                 .padding(.vertical, 6)
             }
         }
-        .scrollClipDisabled()
+        // chips run off the edge of the screen — but not under the clock and the bars of an iPhone Duo
+        .scrollClipDisabled(!hasVerticalBars)
+        // a scroll view that touches the safe area's edge draws on under the bars; this one stops short
+        .padding(.trailing, hasVerticalBars ? 1 : 0)
     }
 }
 

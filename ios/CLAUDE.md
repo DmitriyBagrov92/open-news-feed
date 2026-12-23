@@ -1,7 +1,7 @@
 # Meridian for iOS — engineering notes
 
 Native SwiftUI client of the Meridian API (docs/ARCHITECTURE.md is the contract; the Node server in
-this repo is the single source of truth). iOS 26.0+, iPhone + iPad, real Liquid Glass. The plan and
+this repo is the single source of truth). iOS 26.0+, iPhone (iPhone Duo too) + iPad, real Liquid Glass. The plan and
 phase status live in `~/.claude/plans/swirling-forging-tower.md`.
 
 ## Build & test
@@ -22,7 +22,8 @@ scripts/archive.sh                # Release archive + App Store Connect upload (
 node scripts/asc.mjs GET /v1/apps # the App Store Connect API (key from ~/.appstoreconnect/meridian.env)
 ```
 
-Toolchain: **Xcode 27.0** (27A266a, Swift 6.4, iOS 27 SDK, `/Applications/Xcode_27.app`) — the scripts
+Toolchain: **Xcode 27.2** (27B52, iOS 27.2 SDK, `/Applications/Xcode_27_2.app`; the iPhone Duo APIs need
+the 27.1 SDK or later, and only apps built with it fill the Duo's screens) — the scripts
 pin it through `DEVELOPER_DIR`; the app still runs on **iOS 26.0** and later (`deploymentTarget`), so the
 gate runs every scheme on the iOS 26.4 simulator runtime and the acceptance suite once more on iOS 27.0
 (what App Review uses). Builds up to 1.0 (115) came from Xcode 26.2 (`/Applications/Xcode.app`, 17C52).
@@ -100,6 +101,33 @@ Generated data (commit the outputs; the gate fails on drift):
     indices only after a bounds check; sizes from layout are checked `isFinite` before use;
   - system notifications (GameController) reach view state through `.receive(on: DispatchQueue.main)`;
     UIKit's column API only on column-style split views, only on an iPad (not an iPad app on a Mac).
+
+## iPhone Duo
+
+- Closed (466 × 678 pt) it is a compact phone; open (951 × 669 pt) both size classes are regular. In both
+  the system stacks the bars in a column on the trailing edge: `\.hasVerticalBars` (DesignSystem). Then
+  the category tabs stay out of the tab bar (they pushed Search into "More"; Today keeps its chips).
+- `GeometryProxy.verticalFold` is the strip around the hinge (40 pt, centred, also reported while flat).
+  `FeedColumns` puts the gap between two columns there and keeps posters in one of them; the story pane's
+  edge sits on the hinge (`StoryStack`); Your Feed's deck has the card on one side and the buttons on the
+  other. New screens: nothing to tap on the fold.
+- Held tall (669 pt wide), like an iPad window under 700 pt, a pane does not fit beside the feed: stories
+  are pushed. Ask `\.opensStoriesInPane`, not the size class, whether stories open beside the feed.
+- Folding is a size-class change. The story moves between pane and stack 0.7 s after it
+  (`AppRouter.windowChanged`): during the display switch iOS hides a new pane for good and lays a pushed
+  story out for the display that is going away. `AppRouter.paged` makes it the story the reader paged to;
+  `paneChanged` ignores a pane hidden only for a moment.
+- The story pager is an exact `HStack` that builds only the pages near the current one: a `LazyHStack` kept
+  the old widths of off-screen pages after a rotation, and stories rested half beside their place.
+- Side bars are safe-area insets on ONE side: pages that ignore the safe area pad their text by
+  `insets.leading` / `insets.trailing` separately.
+- Tools (27.2): Apple has no command for the fold (Device Hub's buttons only; `XCUIHinge` is reported for
+  Xcode 27.3). `duoctl` (github.com/skarol/duoctl, third party, private APIs) folds, rotates and taps the
+  open display: `duoctl open|half|close`, `rotate portrait|landscape`, `tap x y`, `screenshot f.png`. The
+  Xcode MCP's touches reach only the closed one. `simctl io screenshot` needs `--display=1` (closed) or `3`
+  (open). Never `simctl io … screenConfig --display=3 power off|on`: SpringBoard then crashes on unfolding.
+- Check a change with a story open through open → close → open → half, twice: the bugs were in the second
+  unfold, and `devicectl device appResize` (size only, no hinge) did not show them.
 
 ## Crash and performance reports (MetricKit)
 

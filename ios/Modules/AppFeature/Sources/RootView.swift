@@ -49,21 +49,62 @@ public final class AppRouter {
     public var paths: [AppTab: [StoryRoute]] = [:]
     /// Regular width: the story in the pane beside each tab's feed.
     public var panes: [AppTab: StoryRoute] = [:]
+    /// Panes the system reports as hidden (see `paneChanged`).
+    @ObservationIgnored private var closing: [AppTab: Task<Void, Never>] = [:]
+    @ObservationIgnored private var settling: Task<Void, Never>?
+    @ObservationIgnored @Dependency(\.continuousClock) private var clock
 
     public init(tab: AppTab = .today) {
         self.tab = tab
     }
 
     public func open(_ route: StoryRoute, on tab: AppTab, regular: Bool) {
+        closing.removeValue(forKey: tab)?.cancel()
         if regular {
+            paths[tab] = nil
             panes[tab] = route
         } else {
             paths[tab] = [route]
         }
     }
 
+    /// The reader paged to another story: folding or rotating reopens that one, not the first.
+    public func paged(to articleID: String, on tab: AppTab) {
+        if let route = panes[tab] { panes[tab] = route.moved(to: articleID) }
+        if let route = paths[tab]?.last { paths[tab] = [route.moved(to: articleID)] }
+    }
+
+    /// The system hid the pane, or shows it again. The reader closes a story with its ✕; the system
+    /// hides the pane while an iPhone Duo unfolds (and shows it at once) and a moment before a window is
+    /// known to be too narrow for it (`adapt` then pushes the story). Only a pane that stays hidden closes.
+    public func paneChanged(isShown: Bool, on tab: AppTab) {
+        closing.removeValue(forKey: tab)?.cancel()
+        guard !isShown, panes[tab] != nil else { return }
+        closing[tab] = Task { [weak self, clock] in
+            guard (try? await clock.sleep(for: .seconds(3))) != nil, !Task.isCancelled else { return }
+            self?.panes[tab] = nil
+        }
+    }
+
+    /// The window became wide enough for a pane, or too narrow: the story moves once the window has
+    /// settled. While an iPhone Duo switches displays the system hides a new pane for good, and lays a
+    /// newly pushed story out for the display that is going away.
+    public func windowChanged(isWide: Bool) {
+        closing.values.forEach { $0.cancel() }
+        closing = [:]
+        settling?.cancel()
+        settling = Task { [weak self, clock] in
+            guard (try? await clock.sleep(for: .milliseconds(700))) != nil, !Task.isCancelled else { return }
+            var transaction = Transaction()
+            transaction.disablesAnimations = !isWide
+            withTransaction(transaction) { self?.adapt(regular: isWide) }
+        }
+    }
+
     /// The window changed size class: the pane becomes a pushed story, and back.
     public func adapt(regular: Bool) {
+        closing.values.forEach { $0.cancel() }
+        closing = [:]
         if regular {
             for (tab, path) in paths {
                 if let route = path.last { panes[tab] = route }
@@ -132,6 +173,7 @@ final class AppModel {
 
 public struct RootView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.hasVerticalBars) private var hasVerticalBars
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Dependency(\.featureGuard) private var features
@@ -140,6 +182,7 @@ public struct RootView: View {
     /// The feed whose Ahead sheet is open.
     @State private var forecastFeed: FeedStore?
     @State private var showsSettings = false
+    @State private var hasRoomForPane = true
     private let initialStoryID: String?
     private let opensAhead: Bool
     private let opensSettings: Bool
@@ -176,7 +219,7 @@ public struct RootView: View {
                     ForecastSheet(store: model.forecast, feed: feed, isRegular: horizontalSizeClass == .regular) { article in
                         // the REAL story the forecast builds on, where stories open on this tab
                         router.open(StoryRoute(article: article, context: feed.storyList), on: router.tab,
-                                    regular: horizontalSizeClass == .regular)
+                                    regular: opensStoriesInPane)
                     }
                 }
             }
@@ -184,12 +227,14 @@ public struct RootView: View {
                 SettingsView(forecastAvailable: model.forecast.isSupported)
             }
             .modifier(TimeAccessory(
-                // the chip belongs to the feed: not over a pushed story's dock
-                isEnabled: router.tab == .today && horizontalSizeClass != .regular && (router.paths[.today] ?? []).isEmpty,
+                // the chip belongs to the feed: not over a pushed story's dock, nor for the moment in which a
+                // folding iPhone Duo turns the pane into one (its glass would stay behind)
+                isEnabled: router.tab == .today && horizontalSizeClass != .regular && (router.paths[.today] ?? []).isEmpty
+                    && router.panes[.today] == nil,
                 store: model.today
             ))
             .overlay(alignment: .bottom) {
-                ToastOverlay().padding(.bottom, horizontalSizeClass == .regular ? 32 : 104)
+                ToastOverlay().padding(.bottom, horizontalSizeClass == .regular || hasVerticalBars ? 32 : 104)
             }
             .environment(model.preferences)
             .environment(model.library)
@@ -198,6 +243,7 @@ public struct RootView: View {
             .environment(model.connectivity)
             .environment(model.states)
             .environment(\.clockNow, model.clock.now)
+            .environment(\.opensStoriesInPane, opensStoriesInPane)
             .environment(\.provenanceRegistry, model.sources.registry)
             .environment(\.cardSizing, CardSizing(level: preferences.value.gridSize))
             .environment(\.cardActions, cardActions)
@@ -266,15 +312,24 @@ public struct RootView: View {
                 // Apple Intelligence may have been switched on in Settings meanwhile
                 if phase == .active { model.forecast.refreshAvailability() }
             }
-            .onChange(of: horizontalSizeClass) { _, size in
-                router.adapt(regular: size == .regular)
+            .onGeometryChange(for: Bool.self) { $0.size.width >= 700 } action: { hasRoomForPane = $0 }
+            .onChange(of: opensStoriesInPane) { _, pane in router.windowChanged(isWide: pane) }
+            .onChange(of: showsCategoryTabs) { _, shown in
                 // a category tab only exists in the sidebar: fold it into Today when the window goes compact
-                if size == .compact, case .category(let category) = router.tab {
+                if !shown, case .category(let category) = router.tab {
                     model.today.select(category)
                     router.tab = .today
                 }
             }
     }
+
+    /// An iPhone Duo held tall (and a narrow iPad window) is regular but too narrow for feed and pane:
+    /// the system then drops the pane, and the open story with it.
+    private var opensStoriesInPane: Bool { horizontalSizeClass == .regular && hasRoomForPane }
+
+    /// The sidebar lists the categories; an iPhone Duo's column of tabs has no room for them (they
+    /// push Search and the rest into "More") and keeps Today's chips.
+    private var showsCategoryTabs: Bool { horizontalSizeClass == .regular && !hasVerticalBars }
 
     private var tabs: some View {
         TabView(selection: $router.tab) {
@@ -294,7 +349,7 @@ public struct RootView: View {
                 StoryStack(.saved, router: router) { SavedView().toolbar { toolbar(nil) } }
             }
 
-            if horizontalSizeClass == .regular {
+            if showsCategoryTabs {
                 TabSection(L10n.t("ios.sidebar.categories")) {
                     ForEach(NewsCategory.feed) { category in
                         Tab(category.label, systemImage: category.symbol, value: AppTab.category(category)) {
@@ -331,7 +386,7 @@ public struct RootView: View {
         for _ in 0..<200 {
             let articles = model.today.items.map(\.article)
             if let article = articles.first(where: { $0.id == id }) {
-                router.open(StoryRoute(article: article, context: articles), on: .today, regular: horizontalSizeClass == .regular)
+                router.open(StoryRoute(article: article, context: articles), on: .today, regular: opensStoriesInPane)
                 return
             }
             try? await Task.sleep(for: .milliseconds(100))

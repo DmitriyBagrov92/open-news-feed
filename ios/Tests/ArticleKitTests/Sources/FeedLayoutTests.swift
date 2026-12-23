@@ -1,5 +1,6 @@
 import ArticleKit
 import CoreModels
+import DesignSystem
 import Foundation
 import Testing
 
@@ -108,6 +109,39 @@ struct FeedLayoutTests {
         #expect(FeedLayout.columns(forWidth: 1100, cardMin: 300) == 3)
         #expect(FeedLayout.columns(forWidth: 1366, cardMin: 300) == 4)
         #expect(FeedLayout.columns(forWidth: 1366, cardMin: 400) == 3)
+    }
+
+    @Test("an open iPhone Duo: two columns meet at the fold and no poster lies across it")
+    func fold() throws {
+        // the feed of the 951 pt inner display beside its bars and the time rail
+        for (lower, upper) in [(475.5, 475.5), (455.5, 495.5)] { // flat, half folded
+            let fold = try #require(VerticalFold(lower: lower, upper: upper, in: 806))
+            let columns = FeedColumns(width: 806, cardMin: 300, fold: fold)
+            #expect(columns.count == 2 && columns.posterSpan == 1)
+            #expect(columns.gutter + columns.widths[0] <= lower, "the first column ends before the fold")
+            #expect(columns.gutter + columns.widths[0] + columns.gap >= upper, "the second starts after it")
+            #expect(abs(columns.gutter * 2 + columns.widths.reduce(0, +) + columns.gap - 806) < 0.01)
+        }
+        let items = FeedLayout.items(for: (0..<20).map { article($0) }, withHero: true)
+        let blocks = FeedLayout.blocks(items, columns: 2, posterSpan: 1)
+        guard case .poster(_, let side) = blocks[0] else {
+            Issue.record("expected a poster block first")
+            return
+        }
+        #expect(side.count == 1 && side[0].count == 3, "rows fill the other side of the fold")
+        #expect(Set(blocks.flatMap(\.items).map(\.id)) == Set(items.map(\.id)))
+    }
+
+    @Test("no fold, a fold outside the view or beside a narrow feed: the usual columns")
+    func noFold() throws {
+        #expect(VerticalFold(lower: 475, upper: 475, in: 448) == nil)
+        #expect(VerticalFold(lower: 0, upper: 0, in: 800) == nil)
+        #expect(VerticalFold(lower: .nan, upper: 10, in: 800) == nil)
+        let plain = FeedColumns(width: 1100, cardMin: 300)
+        #expect(plain.count == 3 && plain.posterSpan == 2 && Set(plain.widths).count == 1)
+        let edge = try #require(VerticalFold(lower: 100, upper: 100, in: 806))
+        #expect(FeedColumns(width: 806, cardMin: 300, fold: edge) == FeedColumns(width: 806, cardMin: 300))
+        #expect(FeedColumns(width: 448, cardMin: 300, fold: edge).count == 1)
     }
 
     @Test("ambient hues: distinct source hues ≥ 26° apart, padded by +74°, nil when empty")

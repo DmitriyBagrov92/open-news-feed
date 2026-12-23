@@ -7,7 +7,8 @@ import SwiftUI
 /// route itself, so hashing never touches the (possibly long) context.
 public struct StoryRoute: Hashable, Identifiable, Sendable {
     public let id: UUID
-    public let articleID: String
+    /// The story in view: the one opened, then whichever the reader paged to.
+    public private(set) var articleID: String
     public let context: [Article]
 
     public init(article: Article, context: [Article]) {
@@ -17,6 +18,14 @@ public struct StoryRoute: Hashable, Identifiable, Sendable {
     }
 
     public var article: Article? { context.first { $0.id == articleID } }
+
+    /// The same opening, now at another story of its list (the identity stays, so nothing is pushed again).
+    public func moved(to articleID: String) -> StoryRoute {
+        guard context.contains(where: { $0.id == articleID }) else { return self }
+        var route = self
+        route.articleID = articleID
+        return route
+    }
 
     public static func == (lhs: StoryRoute, rhs: StoryRoute) -> Bool { lhs.id == rhs.id }
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }

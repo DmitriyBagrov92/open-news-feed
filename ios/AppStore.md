@@ -71,6 +71,16 @@ The version record renamed 1.0.1 → 1.0.2, build **123** attached; the review n
 answer that cites the submission and maps the eight precautions to the app; the same submission sent
 back — **Waiting for Review since 2026-10-06 13:24 UTC**.
 
+## 1.0.3 — iPhone Duo (2026-12-23)
+
+1.0.2 is on the App Store since 2026-10-16. **1.0.3** adapts the app to iPhone Duo (ios/CLAUDE.md "iPhone
+Duo") and is built with Xcode 27.2. A new version record is needed (1.0.2 was released). What's New:
+
+```
+Made for iPhone Duo: open it and the feed and the story sit side by side, with nothing on the fold.
+Fold or turn it while you read and your story stays with you.
+```
+
 ## Creative assets and iPhone Duo (2026-10-06)
 
 App Store Connect's "New Ways to Market Apps": a **product page header** (21:9, 3840 × 1646) and a
@@ -80,9 +90,7 @@ Connect › Manage your App Store assets — the web only: the API (OpenAPI 4.5)
 the App Store captures into `screenshots/appstore/creative/` — one idea, "The world, sorted by
 freshness", with Today on iPhone and iPad (Apple: one clear idea; show the interface in search).
 **iPhone Duo** screenshots (outer 1398 × 2034, inner 2007 × 2853) are optional — without them the
-6.9" set is scaled — and cannot be captured yet: Xcode 27.0 has no iPhone Duo simulator and the API's
-`ScreenshotDisplayType` no Duo case. Add a Duo destination to `appstore-screenshots.sh` once Xcode
-ships the simulator.
+6.9" set is scaled. Xcode 27.2 has the simulator; `appstore-screenshots.sh` has no Duo destination yet.
 
 ## Decisions to take before review
 

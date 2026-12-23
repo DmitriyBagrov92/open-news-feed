@@ -19,8 +19,8 @@ public struct SavedView: View {
         let filtered = filter(library.articles)
         let items = FeedLayout.items(for: filtered, withHero: true)
         GeometryReader { geometry in
-            let columns = FeedLayout.columns(forWidth: geometry.size.width, cardMin: sizing.cardMin)
-            let gutter: CGFloat = columns == 1 ? Tokens.Space.page : 24
+            let columns = FeedColumns(width: geometry.size.width, cardMin: sizing.cardMin, fold: geometry.verticalFold)
+            let gutter = columns.gutter
             let blocks = FeedLayout.blocks(items, columns: columns)
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -39,7 +39,7 @@ public struct SavedView: View {
                         }
                     } else {
                         ForEach(blocks) { block in
-                            FeedBlockView(block: block, columns: columns, width: geometry.size.width, gutter: gutter)
+                            FeedBlockView(block: block, columns: columns)
                                 .id(block.id)
                         }
                     }
