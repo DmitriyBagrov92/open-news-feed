@@ -74,7 +74,9 @@ back — **Waiting for Review since 2026-10-06 13:24 UTC**.
 ## 1.0.3 — iPhone Duo (2026-12-23)
 
 1.0.2 is on the App Store since 2026-10-16. **1.0.3** adapts the app to iPhone Duo (ios/CLAUDE.md "iPhone
-Duo") and is built with Xcode 27.2. A new version record is needed (1.0.2 was released). What's New:
+Duo") and is built with Xcode 27.2. A new version record (1.0.2 was
+released), build **125** attached; description, screenshots and review notes carried over from 1.0.2;
+submission edce3c20 — **Waiting for Review since 2026-12-23 12:18 UTC**. Release stays manual. What's New:
 
 ```
 Made for iPhone Duo: open it and the feed and the story sit side by side, with nothing on the fold.
